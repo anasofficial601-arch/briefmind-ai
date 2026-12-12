@@ -19,7 +19,13 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { DashboardProvider } from "@/components/dashboard/DashboardContext";
 import NewBriefModal from "@/components/dashboard/NewBriefModal";
-import type { Brief, DashboardUser, PlanTier, Profile } from "@/types/database";
+import type {
+  Brief,
+  BriefAiModel,
+  DashboardUser,
+  PlanTier,
+  Profile,
+} from "@/types/database";
 
 interface DashboardShellProps {
   user: DashboardUser;
@@ -64,6 +70,22 @@ function getPageTitle(pathname: string): string {
   return "Overview";
 }
 
+function formatAiModelToast(aiModel?: BriefAiModel): string {
+  if (aiModel === "gemini-3.8-flash") {
+    return "Brief generated via Gemini 3.8 Flash";
+  }
+  if (aiModel === "gemini-3.5-flash-lite") {
+    return "Brief generated via Gemini 3.5 Flash-Lite";
+  }
+  return "Brief generated via Smart Fallback";
+}
+
+interface BriefCreatedToast {
+  title: string;
+  headline: string;
+  isGemini: boolean;
+}
+
 export default function DashboardShell({
   user,
   profile,
@@ -75,11 +97,11 @@ export default function DashboardShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [newBriefModalOpen, setNewBriefModalOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
-  const [toastTitle, setToastTitle] = useState<string | null>(null);
+  const [toastInfo, setToastInfo] = useState<BriefCreatedToast | null>(null);
 
-  const briefCreatedHandlerRef = useRef<((brief: Brief) => void) | null>(
-    null
-  );
+  const briefCreatedHandlerRef = useRef<
+    ((brief: Brief, aiModel?: BriefAiModel) => void) | null
+  >(null);
 
   const displayName =
     profile.full_name ||
@@ -107,13 +129,13 @@ export default function DashboardShell({
   }, [mobileMenuOpen]);
 
   useEffect(() => {
-    if (!toastTitle) return;
-    const timer = window.setTimeout(() => setToastTitle(null), 4200);
+    if (!toastInfo) return;
+    const timer = window.setTimeout(() => setToastInfo(null), 4800);
     return () => window.clearTimeout(timer);
-  }, [toastTitle]);
+  }, [toastInfo]);
 
   const registerBriefCreatedHandler = useCallback(
-    (handler: (brief: Brief) => void) => {
+    (handler: (brief: Brief, aiModel?: BriefAiModel) => void) => {
       briefCreatedHandlerRef.current = handler;
       return () => {
         if (briefCreatedHandlerRef.current === handler) {
@@ -125,14 +147,20 @@ export default function DashboardShell({
   );
 
   const handleBriefCreated = useCallback(
-    (brief: Brief) => {
+    (brief: Brief, aiModel?: BriefAiModel) => {
       if (briefCreatedHandlerRef.current) {
-        briefCreatedHandlerRef.current(brief);
+        briefCreatedHandlerRef.current(brief, aiModel);
       } else {
         router.push("/dashboard");
       }
       router.refresh();
-      setToastTitle(brief.title);
+      setToastInfo({
+        title: brief.title,
+        headline: formatAiModelToast(aiModel),
+        isGemini:
+          aiModel === "gemini-3.8-flash" ||
+          aiModel === "gemini-3.5-flash-lite",
+      });
     },
     [router]
   );
@@ -360,7 +388,7 @@ export default function DashboardShell({
 
         {/* Subtle Success Toast */}
         <AnimatePresence>
-          {toastTitle ? (
+          {toastInfo ? (
             <motion.div
               role="status"
               aria-live="polite"
@@ -370,16 +398,22 @@ export default function DashboardShell({
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-xl border border-emerald-500/35 bg-surface/95 px-4 py-3 shadow-2xl backdrop-blur-md"
             >
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-approved" />
+              {toastInfo.isGemini ? (
+                <Sparkles className="h-4 w-4 shrink-0 text-accent-hover" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-approved" />
+              )}
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium text-foreground">
-                  AI brief synthesized
+                  {toastInfo.headline}
                 </p>
-                <p className="truncate text-[11px] text-muted">{toastTitle}</p>
+                <p className="truncate text-[11px] text-muted">
+                  {toastInfo.title}
+                </p>
               </div>
               <button
                 type="button"
-                onClick={() => setToastTitle(null)}
+                onClick={() => setToastInfo(null)}
                 aria-label="Dismiss notification"
                 className="rounded-md p-1 text-subtle hover:text-foreground transition-colors cursor-pointer"
               >

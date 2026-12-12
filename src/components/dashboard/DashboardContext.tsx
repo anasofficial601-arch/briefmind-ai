@@ -1,12 +1,12 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { Brief } from "@/types/database";
+import type { Brief, BriefAiModel } from "@/types/database";
 
 interface DashboardContextValue {
   openNewBriefModal: () => void;
   registerBriefCreatedHandler: (
-    handler: (brief: Brief) => void
+    handler: (brief: Brief, aiModel?: BriefAiModel) => void
   ) => () => void;
 }
 

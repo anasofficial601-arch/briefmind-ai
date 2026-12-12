@@ -1,10 +1,12 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { metric } from "@vercel/functions";
-import { generateBriefContent } from "@/lib/ai/generateBrief";
+import { generateStructuredBrief } from "@/lib/gemini";
 import { insertBriefWithSchemaFallback } from "@/lib/supabase/briefMutations";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeBriefRow } from "@/types/database";
+
+export const maxDuration = 30;
 
 function readRequiredString(
   body: Record<string, unknown>,
@@ -120,7 +122,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const generated = await generateBriefContent({
+    const generated = await generateStructuredBrief({
       title: title!,
       clientName: clientName!,
       category: category!,
@@ -144,7 +146,7 @@ export async function POST(request: Request) {
     if (error || !data) {
       metric("briefs.generated", 1, {
         outcome: "error",
-        provider: generated.provider,
+        provider: generated.aiModel,
       });
       return NextResponse.json(
         { error: error?.message ?? "Failed to create project brief." },
@@ -155,11 +157,14 @@ export async function POST(request: Request) {
     revalidatePath("/dashboard");
     metric("briefs.generated", 1, {
       outcome: "success",
-      provider: generated.provider,
+      provider: generated.aiModel,
     });
 
     return NextResponse.json(
-      { brief: normalizeBriefRow(data as Record<string, unknown>) },
+      {
+        brief: normalizeBriefRow(data as Record<string, unknown>),
+        aiModel: generated.aiModel,
+      },
       { status: 201 }
     );
   } catch (err) {

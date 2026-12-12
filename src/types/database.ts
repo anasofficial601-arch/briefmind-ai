@@ -2,6 +2,11 @@ export type PlanTier = "Starter" | "Pro" | "Agency";
 
 export type BriefStatus = "Draft" | "In Review" | "Approved";
 
+export type BriefAiModel =
+  | "gemini-3.8-flash"
+  | "gemini-3.5-flash-lite"
+  | "fallback";
+
 export const BRIEF_CATEGORIES = [
   "SaaS MVP",
   "Landing Page",

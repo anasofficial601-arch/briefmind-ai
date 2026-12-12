@@ -14,12 +14,13 @@ import {
   BRIEF_TONES,
   normalizeBriefRow,
   type Brief,
+  type BriefAiModel,
 } from "@/types/database";
 
 interface NewBriefModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreated: (brief: Brief) => void;
+  onCreated: (brief: Brief, aiModel?: BriefAiModel) => void;
 }
 
 const SAMPLE_PROJECT = {
@@ -113,6 +114,7 @@ export default function NewBriefModal({
 
       const payload = (await response.json().catch(() => ({}))) as {
         brief?: Record<string, unknown>;
+        aiModel?: BriefAiModel;
         error?: string;
       };
 
@@ -125,7 +127,7 @@ export default function NewBriefModal({
 
       const createdBrief = normalizeBriefRow(payload.brief);
       resetForm();
-      onCreated(createdBrief);
+      onCreated(createdBrief, payload.aiModel);
       onClose();
     } catch (err) {
       setErrorMessage(
@@ -363,7 +365,7 @@ export default function NewBriefModal({
                   {isGenerating ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Synthesizing AI Brief...</span>
+                      <span>Generating with Gemini AI...</span>
                     </>
                   ) : (
                     <>
