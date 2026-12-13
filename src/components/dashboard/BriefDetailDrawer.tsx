@@ -9,6 +9,7 @@ import {
   Check,
   ChevronDown,
   Clock3,
+  Copy,
   Loader2,
   Tag,
   Trash2,
@@ -35,6 +36,40 @@ interface BriefDrawerPanelProps {
   onDelete: (briefId: string) => Promise<boolean>;
 }
 
+function formatBriefAsMarkdown(brief: Brief): string {
+  const lines = [
+    `# ${brief.title}`,
+    "",
+    `- **Client:** ${brief.client_name}`,
+    `- **Category:** ${brief.category}`,
+    `- **Timeline:** ${brief.timeline}`,
+    `- **Status:** ${brief.status}`,
+  ];
+
+  if (brief.tone) {
+    lines.push(`- **Tone:** ${brief.tone}`);
+  }
+  if (brief.budget) {
+    lines.push(`- **Estimated Budget:** ${brief.budget}`);
+  }
+  lines.push(`- **Created:** ${formatBriefDate(brief.created_at)}`);
+
+  if (brief.goal) {
+    lines.push("", "## Project Goal", "", brief.goal);
+  }
+
+  lines.push("", "## Executive Summary", "", brief.executive_summary);
+
+  if (brief.deliverables.length > 0) {
+    lines.push("", "## Deliverables", "");
+    brief.deliverables.forEach((deliverable, idx) => {
+      lines.push(`${idx + 1}. ${deliverable}`);
+    });
+  }
+
+  return lines.join("\n");
+}
+
 function BriefDrawerPanel({
   brief,
   onClose,
@@ -44,8 +79,26 @@ function BriefDrawerPanel({
   const [isSavingStatus, setIsSavingStatus] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [copiedMarkdown, setCopiedMarkdown] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
+
+  useEffect(() => {
+    if (!copiedMarkdown) return;
+    const timer = window.setTimeout(() => setCopiedMarkdown(false), 2200);
+    return () => window.clearTimeout(timer);
+  }, [copiedMarkdown]);
+
+  async function handleCopyMarkdown() {
+    setActionError(null);
+    try {
+      const markdown = formatBriefAsMarkdown(brief);
+      await navigator.clipboard.writeText(markdown);
+      setCopiedMarkdown(true);
+    } catch {
+      setActionError("Unable to copy to clipboard. Please copy manually.");
+    }
+  }
 
   async function handleStatusSelect(nextStatus: BriefStatus) {
     if (nextStatus === brief.status) return;
@@ -97,13 +150,13 @@ function BriefDrawerPanel({
       animate={{ x: 0 }}
       exit={{ x: "100%" }}
       transition={{ type: "spring", stiffness: 360, damping: 36 }}
-      className="relative z-10 flex h-full w-full max-w-xl flex-col border-l border-border bg-surface shadow-2xl"
+      className="relative z-10 flex h-full w-full sm:max-w-xl flex-col border-l border-white/[0.08] bg-[#0D111A] shadow-2xl"
     >
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
+      {/* Sticky Header */}
+      <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/[0.08] bg-[#0D111A]/95 backdrop-blur-md px-4 py-4 sm:px-6 sm:py-5 shrink-0">
         <div className="space-y-1.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            <span className="rounded-md border border-border bg-input px-2 py-0.5 font-mono text-[11px] text-accent-hover">
+            <span className="rounded-md border border-white/[0.08] bg-input px-2 py-0.5 font-mono text-[11px] text-accent-hover">
               {brief.category}
             </span>
             <span className="text-subtle">·</span>
@@ -113,7 +166,7 @@ function BriefDrawerPanel({
           </div>
           <h2
             id="brief-drawer-title"
-            className="font-display text-lg sm:text-xl font-semibold tracking-tight text-foreground"
+            className="font-display text-base sm:text-xl font-semibold tracking-tight text-foreground break-words"
           >
             {brief.title}
           </h2>
@@ -123,14 +176,14 @@ function BriefDrawerPanel({
           type="button"
           onClick={onClose}
           aria-label="Close brief details"
-          className="rounded-lg border border-border bg-input p-1.5 text-muted hover:border-border-strong hover:text-foreground transition-colors cursor-pointer"
+          className="shrink-0 rounded-lg border border-white/[0.08] bg-input p-1.5 text-muted hover:border-border-strong hover:text-foreground transition-colors cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+      <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6 space-y-6">
         {actionError ? (
           <div
             role="alert"
@@ -142,8 +195,8 @@ function BriefDrawerPanel({
         ) : null}
 
         {/* Inline Status Bar & Metadata Grid */}
-        <div className="rounded-xl border border-border bg-input p-4 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3.5">
+        <div className="rounded-xl border border-white/[0.08] bg-input p-4 space-y-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
             <div className="space-y-0.5">
               <p className="font-mono text-[10px] uppercase tracking-wider text-subtle">
                 Workflow Status
@@ -168,7 +221,7 @@ function BriefDrawerPanel({
                   onChange={(e) =>
                     handleStatusSelect(e.target.value as BriefStatus)
                   }
-                  className="appearance-none rounded-xl border border-border bg-surface pl-3 pr-8 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-border-strong focus:border-accent focus-visible:outline-none disabled:opacity-60 cursor-pointer"
+                  className="appearance-none rounded-xl border border-white/[0.08] bg-[#0D111A] pl-3 pr-8 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-border-strong focus:border-accent focus-visible:outline-none disabled:opacity-60 cursor-pointer"
                 >
                   {BRIEF_STATUS_OPTIONS.map((statusOption) => (
                     <option key={statusOption} value={statusOption}>
@@ -182,9 +235,9 @@ function BriefDrawerPanel({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-subtle">
-                <Briefcase className="h-3 w-3" />
+                <Briefcase className="h-3 w-3 shrink-0" />
                 Client
               </span>
               <p className="font-medium text-foreground truncate">
@@ -192,9 +245,9 @@ function BriefDrawerPanel({
               </p>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-subtle">
-                <Tag className="h-3 w-3" />
+                <Tag className="h-3 w-3 shrink-0" />
                 Category
               </span>
               <p className="font-medium text-foreground truncate">
@@ -202,9 +255,9 @@ function BriefDrawerPanel({
               </p>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1 col-span-2 sm:col-span-1 min-w-0">
               <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-subtle">
-                <Clock3 className="h-3 w-3" />
+                <Clock3 className="h-3 w-3 shrink-0" />
                 Timeline
               </span>
               <p className="font-medium text-foreground truncate">
@@ -213,7 +266,7 @@ function BriefDrawerPanel({
             </div>
 
             {brief.tone ? (
-              <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-border/60">
+              <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-white/[0.06]">
                 <span className="font-mono text-[10px] uppercase tracking-wider text-subtle">
                   Tone
                 </span>
@@ -222,7 +275,7 @@ function BriefDrawerPanel({
             ) : null}
 
             {brief.goal ? (
-              <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-border/60">
+              <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-white/[0.06]">
                 <span className="font-mono text-[10px] uppercase tracking-wider text-subtle">
                   Project Goal
                 </span>
@@ -233,7 +286,7 @@ function BriefDrawerPanel({
             ) : null}
 
             {brief.budget ? (
-              <div className="space-y-1 col-span-2 sm:col-span-3 pt-1 border-t border-border/60">
+              <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-white/[0.06]">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-subtle">
                   <Calendar className="h-3 w-3" />
                   Estimated Budget
@@ -251,7 +304,7 @@ function BriefDrawerPanel({
           <h3 className="font-mono text-[11px] uppercase tracking-wider text-subtle">
             Executive Summary
           </h3>
-          <div className="rounded-xl border border-border bg-input p-4">
+          <div className="rounded-xl border border-white/[0.08] bg-input p-4">
             <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-line">
               {brief.executive_summary}
             </p>
@@ -260,12 +313,12 @@ function BriefDrawerPanel({
 
         {/* Numbered Deliverables Checklist */}
         <section className="space-y-2.5">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h3 className="font-mono text-[11px] uppercase tracking-wider text-subtle">
               Deliverables Checklist
             </h3>
             {brief.deliverables.length > 0 ? (
-              <span className="font-mono text-[11px] text-muted">
+              <span className="rounded-full border border-white/[0.08] bg-input px-2.5 py-0.5 font-mono text-[11px] text-muted">
                 {reviewedCount}/{brief.deliverables.length} reviewed
               </span>
             ) : null}
@@ -282,23 +335,24 @@ function BriefDrawerPanel({
                     <button
                       type="button"
                       onClick={() => toggleDeliverable(index)}
+                      aria-pressed={isChecked}
                       className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors cursor-pointer ${
                         isChecked
                           ? "border-emerald-500/30 bg-emerald-500/5"
-                          : "border-border bg-input hover:border-border-strong"
+                          : "border-white/[0.08] bg-input hover:border-white/[0.15]"
                       }`}
                     >
                       <span
                         className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
                           isChecked
                             ? "border-approved bg-approved text-canvas"
-                            : "border-border-strong bg-surface text-transparent"
+                            : "border-white/20 bg-[#0D111A] text-transparent"
                         }`}
                       >
                         <Check className="h-3 w-3 stroke-[3]" />
                       </span>
 
-                      <span className="font-mono text-xs text-subtle pt-0.5">
+                      <span className="font-mono text-xs text-subtle pt-0.5 shrink-0">
                         {orderLabel}
                       </span>
 
@@ -317,17 +371,17 @@ function BriefDrawerPanel({
               })}
             </ol>
           ) : (
-            <div className="rounded-xl border border-dashed border-border bg-input/60 p-4 text-xs text-muted">
+            <div className="rounded-xl border border-dashed border-white/[0.08] bg-input/60 p-4 text-xs text-muted">
               No deliverables listed for this brief yet.
             </div>
           )}
         </section>
       </div>
 
-      {/* Footer Actions */}
-      <div className="flex items-center justify-between gap-3 border-t border-border bg-surface px-6 py-4">
+      {/* Sticky Footer Actions */}
+      <div className="sticky bottom-0 z-10 border-t border-white/[0.08] bg-[#0D111A]/95 backdrop-blur-md px-4 py-3.5 sm:px-6 sm:py-4 shrink-0">
         {confirmingDelete ? (
-          <div className="flex w-full items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <p className="text-xs text-rose-200">
               Permanently delete this brief?
             </p>
@@ -336,7 +390,7 @@ function BriefDrawerPanel({
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setConfirmingDelete(false)}
-                className="rounded-xl border border-border bg-input px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground transition-colors cursor-pointer"
+                className="flex-1 sm:flex-initial rounded-xl border border-white/[0.08] bg-input px-3 py-2 sm:py-1.5 text-xs font-medium text-muted hover:text-foreground transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -344,7 +398,7 @@ function BriefDrawerPanel({
                 type="button"
                 disabled={isDeleting}
                 onClick={handleConfirmDelete}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/20 px-3.5 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/30 transition-colors disabled:opacity-60 cursor-pointer"
+                className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/20 px-3.5 py-2 sm:py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/30 transition-colors disabled:opacity-60 cursor-pointer"
               >
                 {isDeleting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -356,25 +410,49 @@ function BriefDrawerPanel({
             </div>
           </div>
         ) : (
-          <>
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <button
               type="button"
               disabled={isDeleting}
               onClick={() => setConfirmingDelete(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-300 hover:border-rose-500/40 hover:bg-rose-500/20 transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-300 hover:border-rose-500/40 hover:bg-rose-500/20 transition-colors cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>Delete Brief</span>
             </button>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-border bg-input px-4 py-2 text-xs font-medium text-foreground hover:border-border-strong transition-colors cursor-pointer"
-            >
-              Close
-            </button>
-          </>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyMarkdown}
+                className={`inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                  copiedMarkdown
+                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                    : "border-indigo-500/35 bg-indigo-500/15 text-indigo-200 hover:border-indigo-400/50 hover:bg-indigo-500/25"
+                }`}
+              >
+                {copiedMarkdown ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    <span>Copied Markdown</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>Copy Brief as Markdown</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-white/[0.08] bg-input px-4 py-2 text-xs font-medium text-foreground hover:border-border-strong transition-colors cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
         )}
       </div>
     </motion.aside>

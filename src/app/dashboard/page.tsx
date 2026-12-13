@@ -8,15 +8,16 @@ import { normalizeBriefRow, type Brief } from "@/types/database";
 function BriefsWorkspaceSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="h-28 rounded-2xl border border-white/[0.08] bg-[#0D111A]/90 animate-pulse" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[0, 1, 2, 3].map((item) => (
           <div
             key={item}
-            className="h-28 rounded-2xl border border-border bg-surface animate-pulse"
+            className="h-28 rounded-2xl border border-white/[0.08] bg-[#0D111A]/90 animate-pulse"
           />
         ))}
       </div>
-      <div className="h-80 rounded-2xl border border-border bg-surface animate-pulse" />
+      <div className="h-80 rounded-2xl border border-white/[0.08] bg-[#0D111A]/90 animate-pulse" />
     </div>
   );
 }

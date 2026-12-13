@@ -3,8 +3,16 @@
 import { createContext, useContext } from "react";
 import type { Brief, BriefAiModel } from "@/types/database";
 
+export interface BriefTemplatePrefill {
+  title: string;
+  clientName: string;
+  category: string;
+  tone: string;
+  goal: string;
+}
+
 interface DashboardContextValue {
-  openNewBriefModal: () => void;
+  openNewBriefModal: (prefill?: BriefTemplatePrefill) => void;
   registerBriefCreatedHandler: (
     handler: (brief: Brief, aiModel?: BriefAiModel) => void
   ) => () => void;

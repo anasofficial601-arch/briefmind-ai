@@ -111,11 +111,11 @@
 }
 
 .surface-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background-color: rgba(13, 17, 26, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.03) inset,
-    0 12px 32px -12px rgba(0, 0, 0, 0.55);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.04),
+    0 14px 36px -14px rgba(0, 0, 0, 0.6);
 }
 
 .surface-card-interactive {

@@ -19,17 +19,18 @@ function DashboardLayoutSkeleton() {
           <div className="h-5 w-40 rounded bg-surface animate-pulse" />
           <div className="h-9 w-32 rounded-xl bg-surface animate-pulse" />
         </header>
-        <main className="flex-1 p-6 sm:p-8">
-          <div className="mx-auto max-w-6xl space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <main className="flex-1">
+          <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+            <div className="h-28 rounded-2xl border border-white/[0.08] bg-[#0D111A]/90 animate-pulse" />
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               {[0, 1, 2, 3].map((item) => (
                 <div
                   key={item}
-                  className="h-28 rounded-2xl border border-border bg-surface animate-pulse"
+                  className="h-28 rounded-2xl border border-white/[0.08] bg-[#0D111A]/90 animate-pulse"
                 />
               ))}
             </div>
-            <div className="h-72 rounded-2xl border border-border bg-surface animate-pulse" />
+            <div className="h-72 rounded-2xl border border-white/[0.08] bg-[#0D111A]/90 animate-pulse" />
           </div>
         </main>
       </div>

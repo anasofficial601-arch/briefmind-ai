@@ -149,14 +149,14 @@ export function SettingsBillingSection({
       ) : null}
 
       {/* Usage Meter Card */}
-      <section className="surface-card rounded-2xl p-6 space-y-4">
+      <section className="surface-card rounded-2xl p-4 sm:p-6 space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-indigo-500/30 bg-indigo-500/15 text-accent-hover">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-500/30 bg-indigo-500/15 text-accent-hover">
               <Gauge className="h-5 w-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-display text-base font-semibold text-foreground">
                   Monthly AI Brief Usage
                 </h2>
@@ -172,7 +172,7 @@ export function SettingsBillingSection({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 font-mono text-[10px] font-medium text-review">
               MVP Demo Billing Mode
             </span>
@@ -225,7 +225,7 @@ export function SettingsBillingSection({
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface p-1">
+        <div className="inline-grid w-full sm:w-auto grid-cols-2 sm:inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface p-1">
           <button
             type="button"
             onClick={() => setBillingCycle("monthly")}
@@ -269,7 +269,7 @@ export function SettingsBillingSection({
           return (
             <div
               key={card.planKey}
-              className={`relative flex flex-col justify-between rounded-2xl p-6 transition-all ${
+              className={`relative flex flex-col justify-between rounded-2xl p-4 sm:p-6 transition-all ${
                 isProHighlighted
                   ? "surface-card border-indigo-500/45 shadow-[0_0_40px_-14px_rgba(99,102,241,0.35)]"
                   : "surface-card"
