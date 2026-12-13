@@ -7,6 +7,36 @@ export type BriefAiModel =
   | "gemini-3.5-flash-lite"
   | "fallback";
 
+export interface BriefRoadmapPhase {
+  phase: string;
+  duration: string;
+  focus: string;
+  tasks: string[];
+}
+
+export interface BriefRoadmapRisk {
+  risk: string;
+  mitigation: string;
+}
+
+export interface BriefRoadmapArtifact {
+  phases: BriefRoadmapPhase[];
+  risks: BriefRoadmapRisk[];
+  discovery_questions: string[];
+  generated_at?: string;
+}
+
+export interface BriefProposalEmailArtifact {
+  subject: string;
+  body: string;
+  generated_at?: string;
+}
+
+export interface BriefAiArtifacts {
+  roadmap?: BriefRoadmapArtifact;
+  proposal?: BriefProposalEmailArtifact;
+}
+
 export const BRIEF_CATEGORIES = [
   "SaaS MVP",
   "Landing Page",
@@ -49,6 +79,7 @@ export interface Brief {
   executive_summary: string;
   deliverables: string[];
   budget: string | null;
+  ai_artifacts: BriefAiArtifacts;
   created_at: string;
   updated_at: string | null;
 }
@@ -110,6 +141,142 @@ function normalizeDeliverables(value: unknown): string[] {
   return [];
 }
 
+function normalizeRoadmapArtifact(
+  value: unknown
+): BriefRoadmapArtifact | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return undefined;
+  }
+
+  const record = value as Record<string, unknown>;
+  const phases = Array.isArray(record.phases)
+    ? record.phases
+        .map((item) => {
+          if (!item || typeof item !== "object" || Array.isArray(item)) {
+            return null;
+          }
+          const phaseRecord = item as Record<string, unknown>;
+          const phase =
+            typeof phaseRecord.phase === "string"
+              ? phaseRecord.phase.trim()
+              : "";
+          const duration =
+            typeof phaseRecord.duration === "string"
+              ? phaseRecord.duration.trim()
+              : "";
+          const focus =
+            typeof phaseRecord.focus === "string"
+              ? phaseRecord.focus.trim()
+              : "";
+          const tasks = Array.isArray(phaseRecord.tasks)
+            ? phaseRecord.tasks
+                .filter((task): task is string => typeof task === "string")
+                .map((task) => task.trim())
+                .filter(Boolean)
+            : [];
+          if (!phase || !focus) return null;
+          return {
+            phase,
+            duration: duration || "TBD",
+            focus,
+            tasks,
+          };
+        })
+        .filter((item): item is BriefRoadmapPhase => item !== null)
+    : [];
+
+  const risks = Array.isArray(record.risks)
+    ? record.risks
+        .map((item) => {
+          if (!item || typeof item !== "object" || Array.isArray(item)) {
+            return null;
+          }
+          const riskRecord = item as Record<string, unknown>;
+          const risk =
+            typeof riskRecord.risk === "string" ? riskRecord.risk.trim() : "";
+          const mitigation =
+            typeof riskRecord.mitigation === "string"
+              ? riskRecord.mitigation.trim()
+              : "";
+          if (!risk || !mitigation) return null;
+          return { risk, mitigation };
+        })
+        .filter((item): item is BriefRoadmapRisk => item !== null)
+    : [];
+
+  const discovery_questions = Array.isArray(record.discovery_questions)
+    ? record.discovery_questions
+        .filter((q): q is string => typeof q === "string")
+        .map((q) => q.trim())
+        .filter(Boolean)
+    : [];
+
+  if (phases.length === 0 && risks.length === 0 && discovery_questions.length === 0) {
+    return undefined;
+  }
+
+  return {
+    phases,
+    risks,
+    discovery_questions,
+    ...(typeof record.generated_at === "string"
+      ? { generated_at: record.generated_at }
+      : {}),
+  };
+}
+
+function normalizeProposalArtifact(
+  value: unknown
+): BriefProposalEmailArtifact | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return undefined;
+  }
+
+  const record = value as Record<string, unknown>;
+  const subject =
+    typeof record.subject === "string" ? record.subject.trim() : "";
+  const body = typeof record.body === "string" ? record.body.trim() : "";
+
+  if (!subject || !body) {
+    return undefined;
+  }
+
+  return {
+    subject,
+    body,
+    ...(typeof record.generated_at === "string"
+      ? { generated_at: record.generated_at }
+      : {}),
+  };
+}
+
+export function normalizeAiArtifacts(value: unknown): BriefAiArtifacts {
+  let rawObject: unknown = value;
+
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return {};
+    try {
+      rawObject = JSON.parse(trimmed);
+    } catch {
+      return {};
+    }
+  }
+
+  if (!rawObject || typeof rawObject !== "object" || Array.isArray(rawObject)) {
+    return {};
+  }
+
+  const record = rawObject as Record<string, unknown>;
+  const roadmap = normalizeRoadmapArtifact(record.roadmap);
+  const proposal = normalizeProposalArtifact(record.proposal);
+
+  return {
+    ...(roadmap ? { roadmap } : {}),
+    ...(proposal ? { proposal } : {}),
+  };
+}
+
 function readString(
   row: Record<string, unknown>,
   keys: string[],
@@ -156,6 +323,7 @@ export function normalizeBriefRow(raw: Record<string, unknown>): Brief {
       typeof raw.budget === "string" && raw.budget.trim().length > 0
         ? raw.budget.trim()
         : null,
+    ai_artifacts: normalizeAiArtifacts(raw.ai_artifacts),
     created_at: readString(
       raw,
       ["created_at"],

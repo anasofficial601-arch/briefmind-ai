@@ -3,7 +3,12 @@ import {
   buildDeterministicBrief,
   type GenerateBriefInput,
 } from "@/lib/ai/generateBrief";
-import type { BriefAiModel } from "@/types/database";
+import type {
+  Brief,
+  BriefAiModel,
+  BriefProposalEmailArtifact,
+  BriefRoadmapArtifact,
+} from "@/types/database";
 
 export type { BriefAiModel };
 
@@ -13,6 +18,33 @@ export interface StructuredBriefResult {
   estimated_timeline: string;
   aiModel: BriefAiModel;
 }
+
+export interface RefinedBriefResult {
+  summary: string;
+  deliverables: string[];
+  estimated_timeline: string;
+  aiModel: BriefAiModel;
+}
+
+export interface RoadmapWithAiResult extends BriefRoadmapArtifact {
+  aiModel: BriefAiModel;
+}
+
+export interface ProposalEmailWithAiResult extends BriefProposalEmailArtifact {
+  aiModel: BriefAiModel;
+}
+
+export type BriefCopilotInput = Pick<
+  Brief,
+  | "title"
+  | "client_name"
+  | "category"
+  | "tone"
+  | "goal"
+  | "executive_summary"
+  | "deliverables"
+  | "timeline"
+>;
 
 const GEMINI_MODEL_CANDIDATES = [
   "gemini-3.5-flash-lite",
@@ -37,11 +69,78 @@ const BRIEF_RESPONSE_SCHEMA: Schema = {
     },
     estimated_timeline: {
       type: Type.STRING,
-      description: 'Realistic delivery timeline string (e.g. "2–3 Weeks", "4–6 Weeks").',
+      description:
+        'Realistic delivery timeline string (e.g. "2–3 Weeks", "4–6 Weeks").',
     },
   },
   required: ["summary", "deliverables", "estimated_timeline"],
   propertyOrdering: ["summary", "deliverables", "estimated_timeline"],
+};
+
+const ROADMAP_RESPONSE_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    phases: {
+      type: Type.ARRAY,
+      minItems: "3",
+      maxItems: "3",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          phase: { type: Type.STRING },
+          duration: { type: Type.STRING },
+          focus: { type: Type.STRING },
+          tasks: {
+            type: Type.ARRAY,
+            minItems: "3",
+            maxItems: "4",
+            items: { type: Type.STRING },
+          },
+        },
+        required: ["phase", "duration", "focus", "tasks"],
+        propertyOrdering: ["phase", "duration", "focus", "tasks"],
+      },
+    },
+    risks: {
+      type: Type.ARRAY,
+      minItems: "3",
+      maxItems: "3",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          risk: { type: Type.STRING },
+          mitigation: { type: Type.STRING },
+        },
+        required: ["risk", "mitigation"],
+        propertyOrdering: ["risk", "mitigation"],
+      },
+    },
+    discovery_questions: {
+      type: Type.ARRAY,
+      minItems: "4",
+      maxItems: "4",
+      items: { type: Type.STRING },
+    },
+  },
+  required: ["phases", "risks", "discovery_questions"],
+  propertyOrdering: ["phases", "risks", "discovery_questions"],
+};
+
+const PROPOSAL_EMAIL_RESPONSE_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    subject: {
+      type: Type.STRING,
+      description: "Concise, high-trust client email subject line.",
+    },
+    body: {
+      type: Type.STRING,
+      description:
+        "Clear, well-structured plain-text email body summarizing scope, key deliverables, timeline, and next steps.",
+    },
+  },
+  required: ["subject", "body"],
+  propertyOrdering: ["subject", "body"],
 };
 
 const SYSTEM_INSTRUCTION =
@@ -51,7 +150,53 @@ const SYSTEM_INSTRUCTION =
   "Provide exactly 5 specific, actionable project deliverables (no numbering prefixes like '1.'). " +
   "Provide a realistic estimated_timeline string such as '2–3 Weeks' or '6–8 Weeks'.";
 
-function parseGeminiResponse(
+async function runGeminiJson<T>(
+  options: {
+    systemInstruction: string;
+    prompt: string;
+    schema: Schema;
+    temperature?: number;
+    parse: (rawText: string | undefined) => T | null;
+  }
+): Promise<{ data: T; aiModel: BriefAiModel } | null> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+
+  const ai = new GoogleGenAI({ apiKey });
+
+  for (const model of GEMINI_MODEL_CANDIDATES) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: options.prompt,
+        config: {
+          systemInstruction: options.systemInstruction,
+          temperature: options.temperature ?? 0.4,
+          responseMimeType: "application/json",
+          responseSchema: options.schema,
+          ...(model === "gemini-3.8-flash"
+            ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+            : {}),
+          abortSignal: AbortSignal.timeout(12000),
+        },
+      });
+
+      const parsed = options.parse(response.text);
+      if (parsed) {
+        return { data: parsed, aiModel: model };
+      }
+    } catch (error) {
+      console.warn(
+        `[BriefMind AI] Gemini model "${model}" failed; trying next fallback.`,
+        error instanceof Error ? error.message : error
+      );
+    }
+  }
+
+  return null;
+}
+
+function parseBriefPayload(
   rawText: string | undefined
 ): Omit<StructuredBriefResult, "aiModel"> | null {
   if (!rawText) return null;
@@ -86,6 +231,288 @@ function parseGeminiResponse(
   }
 }
 
+function parseRoadmapPayload(
+  rawText: string | undefined
+): Omit<RoadmapWithAiResult, "aiModel"> | null {
+  if (!rawText) return null;
+
+  try {
+    const parsed = JSON.parse(rawText) as Record<string, unknown>;
+    const phases = Array.isArray(parsed.phases)
+      ? parsed.phases
+          .map((item) => {
+            if (!item || typeof item !== "object" || Array.isArray(item)) {
+              return null;
+            }
+            const record = item as Record<string, unknown>;
+            const phase =
+              typeof record.phase === "string" ? record.phase.trim() : "";
+            const duration =
+              typeof record.duration === "string" ? record.duration.trim() : "";
+            const focus =
+              typeof record.focus === "string" ? record.focus.trim() : "";
+            const tasks = Array.isArray(record.tasks)
+              ? record.tasks
+                  .filter((t): t is string => typeof t === "string")
+                  .map((t) => t.replace(/^[-*\d.)\s]+/, "").trim())
+                  .filter(Boolean)
+                  .slice(0, 4)
+              : [];
+            if (!phase || !duration || !focus || tasks.length === 0) {
+              return null;
+            }
+            return { phase, duration, focus, tasks };
+          })
+          .filter(
+            (item): item is RoadmapWithAiResult["phases"][number] =>
+              item !== null
+          )
+          .slice(0, 3)
+      : [];
+
+    const risks = Array.isArray(parsed.risks)
+      ? parsed.risks
+          .map((item) => {
+            if (!item || typeof item !== "object" || Array.isArray(item)) {
+              return null;
+            }
+            const record = item as Record<string, unknown>;
+            const risk =
+              typeof record.risk === "string" ? record.risk.trim() : "";
+            const mitigation =
+              typeof record.mitigation === "string"
+                ? record.mitigation.trim()
+                : "";
+            if (!risk || !mitigation) return null;
+            return { risk, mitigation };
+          })
+          .filter(
+            (item): item is RoadmapWithAiResult["risks"][number] =>
+              item !== null
+          )
+          .slice(0, 3)
+      : [];
+
+    const discovery_questions = Array.isArray(parsed.discovery_questions)
+      ? parsed.discovery_questions
+          .filter((q): q is string => typeof q === "string")
+          .map((q) => q.replace(/^\d+[.)]\s*/, "").trim())
+          .filter(Boolean)
+          .slice(0, 4)
+      : [];
+
+    if (
+      phases.length === 0 ||
+      risks.length === 0 ||
+      discovery_questions.length === 0
+    ) {
+      return null;
+    }
+
+    return { phases, risks, discovery_questions };
+  } catch {
+    return null;
+  }
+}
+
+function parseProposalPayload(
+  rawText: string | undefined
+): Omit<ProposalEmailWithAiResult, "aiModel"> | null {
+  if (!rawText) return null;
+
+  try {
+    const parsed = JSON.parse(rawText) as Record<string, unknown>;
+    const subject =
+      typeof parsed.subject === "string" ? parsed.subject.trim() : "";
+    const body = typeof parsed.body === "string" ? parsed.body.trim() : "";
+
+    if (!subject || !body) {
+      return null;
+    }
+
+    return { subject, body };
+  } catch {
+    return null;
+  }
+}
+
+function buildFallbackRefinement(
+  brief: BriefCopilotInput,
+  instruction: string
+): Omit<RefinedBriefResult, "aiModel"> {
+  const lower = instruction.toLowerCase();
+
+  if (
+    lower.includes("lean") ||
+    lower.includes("2-week") ||
+    lower.includes("2 week") ||
+    lower.includes("mvp")
+  ) {
+    return {
+      summary: `${brief.title} for ${brief.client_name} is scoped as a focused 2-week lean MVP sprint targeting core launch-critical workflows. Non-essential enhancements are deferred to Phase 2 so ${brief.client_name} can validate real user adoption and ship to production immediately.`,
+      deliverables: [
+        `Lean scope lock & core user flow blueprint for ${brief.client_name}`,
+        `Primary ${brief.category} UI implementation using streamlined reusable components`,
+        "Essential backend persistence, authentication, and core API endpoints",
+        "Critical-path QA verification and responsive mobile viewport polish",
+        "Production launch deployment, smoke check, and Phase 2 backlog handoff",
+      ],
+      estimated_timeline: "2 Weeks",
+    };
+  }
+
+  if (lower.includes("technical") || lower.includes("stack")) {
+    return {
+      summary: `${brief.executive_summary} Technically, execution pairs a Next.js App Router TypeScript frontend with Supabase Postgres (RLS-enforced), structured server route handlers, and observability telemetry for predictable production performance.`,
+      deliverables: [
+        `System architecture specification (Next.js App Router, TypeScript, Tailwind) for ${brief.title}`,
+        `Supabase Postgres schema, RLS policies, and typed server query layer for ${brief.client_name}`,
+        "Validated API route handlers with structured error handling and rate-limit guards",
+        "Automated TypeScript, lint, and end-to-end smoke verification suite",
+        "CI/CD production deployment, environment configuration, and observability metrics",
+      ],
+      estimated_timeline: brief.timeline || "4–6 Weeks",
+    };
+  }
+
+  if (lower.includes("executive") || lower.includes("proposal")) {
+    return {
+      summary: `Prepared for ${brief.client_name} leadership, ${brief.title} establishes a milestone-driven ${brief.category} engagement engineered to accelerate business outcomes with transparent governance. Each deliverable maps directly to measurable stakeholder value, predictable delivery velocity, and clean executive sign-off.`,
+      deliverables:
+        brief.deliverables.length > 0
+          ? brief.deliverables.slice(0, 5)
+          : [
+              `Executive alignment charter & success KPIs for ${brief.client_name}`,
+              `Core ${brief.category} architecture and milestone delivery plan`,
+              "Stakeholder-reviewed prototypes and scope sign-off package",
+              "Production-grade build with quality assurance checkpoints",
+              "Launch readiness review and team enablement documentation",
+            ],
+      estimated_timeline: brief.timeline || "4–6 Weeks",
+    };
+  }
+
+  return {
+    summary: `${brief.executive_summary} Refined direction: ${instruction.trim()}.`,
+    deliverables:
+      brief.deliverables.length > 0
+        ? brief.deliverables.slice(0, 5)
+        : [
+            `Updated scope alignment for ${brief.title}`,
+            `Core ${brief.category} implementation tailored to ${instruction.trim()}`,
+            "Stakeholder review checkpoint and acceptance sign-off",
+            "Quality assurance verification across desktop and mobile",
+            "Production deployment and team handoff",
+          ],
+    estimated_timeline: brief.timeline || "4–6 Weeks",
+  };
+}
+
+function buildFallbackRoadmap(
+  brief: BriefCopilotInput
+): Omit<RoadmapWithAiResult, "aiModel"> {
+  const deliverables = brief.deliverables;
+
+  return {
+    phases: [
+      {
+        phase: "Phase 1 · Discovery & Architecture",
+        duration: "Week 1",
+        focus: `Align ${brief.client_name} stakeholders on scope boundaries, data models, and core acceptance criteria.`,
+        tasks: [
+          `Audit existing assets and confirm success metrics for ${brief.title}`,
+          `Finalize ${brief.category} architecture, user flows, and technical constraints`,
+          deliverables[0] ?? "Approve milestone plan and delivery checklist",
+        ],
+      },
+      {
+        phase: "Phase 2 · Core Build & Integration",
+        duration: "Weeks 2–3",
+        focus:
+          "Ship end-to-end functional slices with weekly stakeholder review checkpoints.",
+        tasks: [
+          deliverables[1] ?? "Implement primary user-facing workflows and UI states",
+          deliverables[2] ?? "Wire backend APIs, persistence, and validation rules",
+          deliverables[3] ?? "Conduct mid-sprint review and iterate on stakeholder feedback",
+        ],
+      },
+      {
+        phase: "Phase 3 · QA, Polish & Launch",
+        duration: "Final Week",
+        focus:
+          "Harden edge cases, validate responsiveness, and execute smooth production handoff.",
+        tasks: [
+          deliverables[4] ?? "Run cross-browser and mobile viewport QA verification",
+          "Complete production deployment checks and telemetry validation",
+          `Deliver launch runbook and executive handoff to ${brief.client_name}`,
+        ],
+      },
+    ],
+    risks: [
+      {
+        risk: "Mid-sprint scope expansion delaying target launch date",
+        mitigation:
+          "Lock Phase 1 deliverables upfront and route net-new requests into a post-launch Phase 2 backlog.",
+      },
+      {
+        risk: "Delayed stakeholder feedback or third-party credential access",
+        mitigation:
+          "Confirm API keys, brand assets, and designated approver SLA during kickoff week.",
+      },
+      {
+        risk: "Edge-case regressions on mobile viewports or external API failures",
+        mitigation:
+          "Enforce responsive QA at 375px/1440px and implement deterministic fallbacks on external calls.",
+      },
+    ],
+    discovery_questions: [
+      `Who holds final sign-off authority at ${brief.client_name} for each milestone review?`,
+      `Which single KPI will determine whether ${brief.title} succeeded 30 days after launch?`,
+      "Are there existing brand guidelines, APIs, or compliance constraints we must integrate on day one?",
+      `What is the hard target launch window driving the ${brief.timeline} timeline?`,
+    ],
+  };
+}
+
+function buildFallbackProposalEmail(
+  brief: BriefCopilotInput
+): Omit<ProposalEmailWithAiResult, "aiModel"> {
+  const deliverablesList = (
+    brief.deliverables.length > 0
+      ? brief.deliverables
+      : [
+          "Structured discovery and architecture alignment",
+          "Core product implementation and review checkpoints",
+          "Quality assurance and production launch handoff",
+        ]
+  )
+    .map((item, idx) => `${idx + 1}. ${item}`)
+    .join("\n");
+
+  return {
+    subject: `Proposal & Scope Summary: ${brief.title} (${brief.client_name})`,
+    body: [
+      `Hi ${brief.client_name} team,`,
+      "",
+      `Thank you for sharing the goals for ${brief.title}. Following our alignment, here is the structured scope summary, key deliverables, and estimated timeline for your review:`,
+      "",
+      "Executive Overview",
+      brief.executive_summary,
+      "",
+      "Key Deliverables",
+      deliverablesList,
+      "",
+      `Estimated Timeline: ${brief.timeline}`,
+      "",
+      "Next Steps",
+      "Please reply with any adjustments to priorities or scope, or confirm approval so we can lock kickoff dates and begin Phase 1 discovery.",
+      "",
+      "Best regards,",
+      "BriefMind Studio Team",
+    ].join("\n"),
+  };
+}
+
 /**
  * Server-only helper that synthesizes a structured project brief with Google Gemini
  * (`gemini-3.5-flash-lite` primary, `gemini-3.8-flash` retry fallback) and falls back
@@ -98,16 +525,6 @@ export async function generateStructuredBrief({
   tone,
   goal,
 }: GenerateBriefInput): Promise<StructuredBriefResult> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-
-  if (!apiKey) {
-    return {
-      ...buildDeterministicBrief({ title, clientName, category, tone, goal }),
-      aiModel: "fallback",
-    };
-  }
-
-  const ai = new GoogleGenAI({ apiKey });
   const prompt = [
     `Project Title: ${title}`,
     `Client / Brand: ${clientName}`,
@@ -116,40 +533,139 @@ export async function generateStructuredBrief({
     `Project Goal: ${goal}`,
   ].join("\n");
 
-  for (const model of GEMINI_MODEL_CANDIDATES) {
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: prompt,
-        config: {
-          systemInstruction: SYSTEM_INSTRUCTION,
-          temperature: 0.4,
-          responseMimeType: "application/json",
-          responseSchema: BRIEF_RESPONSE_SCHEMA,
-          ...(model === "gemini-3.8-flash"
-            ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
-            : {}),
-          abortSignal: AbortSignal.timeout(10000),
-        },
-      });
+  const aiResult = await runGeminiJson({
+    systemInstruction: SYSTEM_INSTRUCTION,
+    prompt,
+    schema: BRIEF_RESPONSE_SCHEMA,
+    temperature: 0.4,
+    parse: parseBriefPayload,
+  });
 
-      const structured = parseGeminiResponse(response.text);
-      if (structured) {
-        return {
-          ...structured,
-          aiModel: model,
-        };
-      }
-    } catch (error) {
-      console.warn(
-        `[BriefMind AI] Gemini model "${model}" failed; trying next fallback.`,
-        error instanceof Error ? error.message : error
-      );
-    }
+  if (aiResult) {
+    return {
+      ...aiResult.data,
+      aiModel: aiResult.aiModel,
+    };
   }
 
   return {
     ...buildDeterministicBrief({ title, clientName, category, tone, goal }),
+    aiModel: "fallback",
+  };
+}
+
+/** Refines an existing brief's summary, deliverables, and timeline based on user instruction. */
+export async function refineBriefWithAI(
+  brief: BriefCopilotInput,
+  instruction: string
+): Promise<RefinedBriefResult> {
+  const prompt = [
+    `Project Title: ${brief.title}`,
+    `Client / Brand: ${brief.client_name}`,
+    `Category: ${brief.category}`,
+    `Current Tone: ${brief.tone ?? "Executive & Crisp"}`,
+    `Current Timeline: ${brief.timeline}`,
+    `Current Executive Summary: ${brief.executive_summary}`,
+    `Current Deliverables:\n${brief.deliverables.map((d, i) => `${i + 1}. ${d}`).join("\n")}`,
+    "",
+    `Refinement Instruction: ${instruction.trim()}`,
+  ].join("\n");
+
+  const aiResult = await runGeminiJson({
+    systemInstruction:
+      "You are a senior product strategist and creative director refining an existing client project brief. " +
+      "Apply the user's Refinement Instruction cleanly while preserving specific client/project context. " +
+      "Return a crisp 2-3 sentence summary, exactly 5 specific actionable deliverables (without numbering prefixes), and an updated estimated_timeline string.",
+    prompt,
+    schema: BRIEF_RESPONSE_SCHEMA,
+    temperature: 0.35,
+    parse: parseBriefPayload,
+  });
+
+  if (aiResult) {
+    return {
+      ...aiResult.data,
+      aiModel: aiResult.aiModel,
+    };
+  }
+
+  return {
+    ...buildFallbackRefinement(brief, instruction),
+    aiModel: "fallback",
+  };
+}
+
+/** Generates a 3-phase execution roadmap, 3 risks/mitigations, and 4 client discovery questions. */
+export async function generateRoadmapWithAI(
+  brief: BriefCopilotInput
+): Promise<RoadmapWithAiResult> {
+  const prompt = [
+    `Project Title: ${brief.title}`,
+    `Client / Brand: ${brief.client_name}`,
+    `Category: ${brief.category}`,
+    `Estimated Timeline: ${brief.timeline}`,
+    `Executive Summary: ${brief.executive_summary}`,
+    `Deliverables:\n${brief.deliverables.map((d, i) => `${i + 1}. ${d}`).join("\n")}`,
+  ].join("\n");
+
+  const aiResult = await runGeminiJson({
+    systemInstruction:
+      "You are a principal delivery lead creating an execution roadmap and risk audit for a client project brief. " +
+      "Return exactly 3 sequential milestone phases (each with phase, duration, focus, and 3-4 concrete tasks), " +
+      "exactly 3 realistic project risks paired with actionable mitigations, " +
+      "and exactly 4 sharp client discovery questions to de-risk kickoff.",
+    prompt,
+    schema: ROADMAP_RESPONSE_SCHEMA,
+    temperature: 0.35,
+    parse: parseRoadmapPayload,
+  });
+
+  if (aiResult) {
+    return {
+      ...aiResult.data,
+      aiModel: aiResult.aiModel,
+    };
+  }
+
+  return {
+    ...buildFallbackRoadmap(brief),
+    aiModel: "fallback",
+  };
+}
+
+/** Generates a concise, high-trust client proposal email summarizing scope, deliverables, and timeline. */
+export async function generateProposalEmailWithAI(
+  brief: BriefCopilotInput
+): Promise<ProposalEmailWithAiResult> {
+  const prompt = [
+    `Project Title: ${brief.title}`,
+    `Client / Brand: ${brief.client_name}`,
+    `Category: ${brief.category}`,
+    `Tone: ${brief.tone ?? "Executive & Crisp"}`,
+    `Estimated Timeline: ${brief.timeline}`,
+    `Executive Summary: ${brief.executive_summary}`,
+    `Deliverables:\n${brief.deliverables.map((d, i) => `${i + 1}. ${d}`).join("\n")}`,
+  ].join("\n");
+
+  const aiResult = await runGeminiJson({
+    systemInstruction:
+      "You are a senior agency partner drafting a clear, high-trust client proposal email. " +
+      "Return a concise subject line and a well-structured plain-text email body (no markdown hashes or emojis) summarizing scope, key deliverables, estimated timeline, and immediate next steps.",
+    prompt,
+    schema: PROPOSAL_EMAIL_RESPONSE_SCHEMA,
+    temperature: 0.4,
+    parse: parseProposalPayload,
+  });
+
+  if (aiResult) {
+    return {
+      ...aiResult.data,
+      aiModel: aiResult.aiModel,
+    };
+  }
+
+  return {
+    ...buildFallbackProposalEmail(brief),
     aiModel: "fallback",
   };
 }

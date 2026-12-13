@@ -115,6 +115,9 @@ export default function BriefsWorkspace({
   const { openNewBriefModal, registerBriefCreatedHandler } = useDashboard();
 
   const [prependedBriefs, setPrependedBriefs] = useState<Brief[]>([]);
+  const [briefOverrides, setBriefOverrides] = useState<Record<string, Brief>>(
+    {}
+  );
   const [statusOverrides, setStatusOverrides] = useState<
     Record<string, BriefStatus>
   >({});
@@ -157,14 +160,15 @@ export default function BriefsWorkspace({
       if (seen.has(brief.id) || deletedIds[brief.id]) continue;
       seen.add(brief.id);
 
+      const resolved = briefOverrides[brief.id] ?? brief;
       const overrideStatus = statusOverrides[brief.id];
       combined.push(
-        overrideStatus ? { ...brief, status: overrideStatus } : brief
+        overrideStatus ? { ...resolved, status: overrideStatus } : resolved
       );
     }
 
     return combined;
-  }, [prependedBriefs, initialBriefs, statusOverrides, deletedIds]);
+  }, [prependedBriefs, initialBriefs, briefOverrides, statusOverrides, deletedIds]);
 
   const workspaceError = actionError ?? loadError;
 
@@ -1016,6 +1020,26 @@ export default function BriefsWorkspace({
         brief={selectedBrief}
         onClose={() => setSelectedBriefId(null)}
         onStatusChange={handleStatusChange}
+        onBriefUpdated={(updatedBrief) => {
+          setBriefOverrides((prev) => ({
+            ...prev,
+            [updatedBrief.id]: updatedBrief,
+          }));
+          setStatusOverrides((prev) => {
+            if (!prev[updatedBrief.id]) return prev;
+            const next = { ...prev };
+            delete next[updatedBrief.id];
+            return next;
+          });
+          setPrependedBriefs((prev) =>
+            prev.some((item) => item.id === updatedBrief.id)
+              ? prev.map((item) =>
+                  item.id === updatedBrief.id ? updatedBrief : item
+                )
+              : prev
+          );
+          router.refresh();
+        }}
         onDelete={handleDeleteBrief}
       />
     </div>

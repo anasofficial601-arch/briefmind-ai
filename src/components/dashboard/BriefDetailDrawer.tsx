@@ -1,18 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
+  AlertTriangle,
   Briefcase,
   Calendar,
   Check,
   ChevronDown,
   Clock3,
   Copy,
+  FileText,
+  GitBranch,
+  HelpCircle,
   Loader2,
+  Mail,
+  RefreshCw,
+  ShieldCheck,
   Tag,
   Trash2,
+  Wand2,
   X,
 } from "lucide-react";
 import StatusBadge from "@/components/dashboard/StatusBadge";
@@ -20,12 +28,17 @@ import {
   BRIEF_STATUS_OPTIONS,
   formatBriefDate,
 } from "@/components/dashboard/briefStatus";
-import type { Brief, BriefStatus } from "@/types/database";
+import {
+  normalizeBriefRow,
+  type Brief,
+  type BriefStatus,
+} from "@/types/database";
 
 interface BriefDetailDrawerProps {
   brief: Brief | null;
   onClose: () => void;
   onStatusChange: (briefId: string, status: BriefStatus) => Promise<boolean>;
+  onBriefUpdated: (brief: Brief) => void;
   onDelete: (briefId: string) => Promise<boolean>;
 }
 
@@ -33,8 +46,34 @@ interface BriefDrawerPanelProps {
   brief: Brief;
   onClose: () => void;
   onStatusChange: (briefId: string, status: BriefStatus) => Promise<boolean>;
+  onBriefUpdated: (brief: Brief) => void;
   onDelete: (briefId: string) => Promise<boolean>;
 }
+
+type DrawerTab = "scope" | "roadmap" | "email";
+
+interface RefinePreset {
+  label: string;
+  instruction: string;
+}
+
+const REFINE_PRESETS: readonly RefinePreset[] = [
+  {
+    label: "Lean 2-Week MVP",
+    instruction:
+      "Condense this into a lean 2-week MVP scope focused strictly on launch-critical deliverables and update the timeline to 2 Weeks.",
+  },
+  {
+    label: "Add Technical Stack",
+    instruction:
+      "Incorporate concrete modern technical stack architecture, Postgres/RLS data modeling, and API verification into the summary and deliverables.",
+  },
+  {
+    label: "Executive Proposal Tone",
+    instruction:
+      "Elevate the executive summary and deliverables into crisp, C-suite-ready proposal language focused on measurable ROI and sign-off clarity.",
+  },
+] as const;
 
 function formatBriefAsMarkdown(brief: Brief): string {
   const lines = [
@@ -74,20 +113,46 @@ function BriefDrawerPanel({
   brief,
   onClose,
   onStatusChange,
+  onBriefUpdated,
   onDelete,
 }: BriefDrawerPanelProps) {
+  const [activeTab, setActiveTab] = useState<DrawerTab>("scope");
   const [isSavingStatus, setIsSavingStatus] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [copiedMarkdown, setCopiedMarkdown] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
+  const [checkedQuestions, setCheckedQuestions] = useState<
+    Record<number, boolean>
+  >({});
+
+  const [refineInstruction, setRefineInstruction] = useState("");
+  const [isRefining, setIsRefining] = useState(false);
+  const [refineSuccess, setRefineSuccess] = useState(false);
+
+  const [isGeneratingRoadmap, setIsGeneratingRoadmap] = useState(false);
+  const [isGeneratingProposal, setIsGeneratingProposal] = useState(false);
 
   useEffect(() => {
     if (!copiedMarkdown) return;
     const timer = window.setTimeout(() => setCopiedMarkdown(false), 2200);
     return () => window.clearTimeout(timer);
   }, [copiedMarkdown]);
+
+  useEffect(() => {
+    if (!copiedEmail) return;
+    const timer = window.setTimeout(() => setCopiedEmail(false), 2200);
+    return () => window.clearTimeout(timer);
+  }, [copiedEmail]);
+
+  useEffect(() => {
+    if (!refineSuccess) return;
+    const timer = window.setTimeout(() => setRefineSuccess(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [refineSuccess]);
 
   async function handleCopyMarkdown() {
     setActionError(null);
@@ -97,6 +162,18 @@ function BriefDrawerPanel({
       setCopiedMarkdown(true);
     } catch {
       setActionError("Unable to copy to clipboard. Please copy manually.");
+    }
+  }
+
+  async function handleCopyEmail() {
+    if (!brief.ai_artifacts?.proposal) return;
+    setActionError(null);
+    const { subject, body } = brief.ai_artifacts.proposal;
+    try {
+      await navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`);
+      setCopiedEmail(true);
+    } catch {
+      setActionError("Unable to copy email to clipboard.");
     }
   }
 
@@ -129,8 +206,80 @@ function BriefDrawerPanel({
     }
   }
 
+  async function runCopilotAction(
+    action: "refine" | "roadmap" | "proposal",
+    instruction?: string
+  ) {
+    setActionError(null);
+
+    if (action === "refine") {
+      setIsRefining(true);
+      setRefineSuccess(false);
+    } else if (action === "roadmap") {
+      setIsGeneratingRoadmap(true);
+    } else {
+      setIsGeneratingProposal(true);
+    }
+
+    try {
+      const response = await fetch(
+        `/api/briefs/${encodeURIComponent(brief.id)}/ai`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action,
+            ...(instruction ? { instruction } : {}),
+          }),
+        }
+      );
+
+      const payload = (await response.json().catch(() => ({}))) as {
+        brief?: Record<string, unknown>;
+        error?: string;
+      };
+
+      if (!response.ok || !payload.brief) {
+        setActionError(
+          payload.error ?? "AI co-pilot request failed. Please try again."
+        );
+        return;
+      }
+
+      const updated = normalizeBriefRow(payload.brief);
+      onBriefUpdated(updated);
+
+      if (action === "refine") {
+        setRefineInstruction("");
+        setRefineSuccess(true);
+      }
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Network error during AI request."
+      );
+    } finally {
+      if (action === "refine") setIsRefining(false);
+      else if (action === "roadmap") setIsGeneratingRoadmap(false);
+      else setIsGeneratingProposal(false);
+    }
+  }
+
+  async function handleRefineSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = refineInstruction.trim();
+    if (!trimmed || isRefining) return;
+    await runCopilotAction("refine", trimmed);
+  }
+
   function toggleDeliverable(index: number) {
     setCheckedItems((prev) => ({
+      ...prev,
+      [index]: !prev[index],
+    }));
+  }
+
+  function toggleQuestion(index: number) {
+    setCheckedQuestions((prev) => ({
       ...prev,
       [index]: !prev[index],
     }));
@@ -140,6 +289,15 @@ function BriefDrawerPanel({
     (acc, _, index) => (checkedItems[index] ? acc + 1 : acc),
     0
   );
+
+  const roadmap = brief.ai_artifacts?.roadmap;
+  const proposal = brief.ai_artifacts?.proposal;
+  const isBusy =
+    isSavingStatus ||
+    isDeleting ||
+    isRefining ||
+    isGeneratingRoadmap ||
+    isGeneratingProposal;
 
   return (
     <motion.aside
@@ -152,34 +310,75 @@ function BriefDrawerPanel({
       transition={{ type: "spring", stiffness: 360, damping: 36 }}
       className="relative z-10 flex h-full w-full sm:max-w-xl flex-col border-l border-[#E4E4E7] bg-white shadow-2xl"
     >
-      {/* Sticky Header */}
-      <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#E4E4E7] bg-white/95 backdrop-blur-sm px-4 py-4 sm:px-6 sm:py-5 shrink-0">
-        <div className="space-y-1.5 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#52525B]">
-            <span className="rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-2 py-0.5 font-mono text-[11px] text-[#09090B]">
-              {brief.category}
-            </span>
-            <span className="text-[#D4D4D8]">·</span>
-            <span className="font-mono text-[11px] text-[#71717A] tabular-nums">
-              Created {formatBriefDate(brief.created_at)}
-            </span>
+      {/* Sticky Header + 3-Tab Segmented Control */}
+      <div className="sticky top-0 z-10 border-b border-[#E4E4E7] bg-white/95 backdrop-blur-sm px-4 py-4 sm:px-6 sm:pt-5 sm:pb-4 space-y-4 shrink-0">
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#52525B]">
+              <span className="rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-2 py-0.5 font-mono text-[11px] text-[#09090B]">
+                {brief.category}
+              </span>
+              <span className="text-[#D4D4D8]">·</span>
+              <span className="font-mono text-[11px] text-[#71717A] tabular-nums">
+                Created {formatBriefDate(brief.created_at)}
+              </span>
+            </div>
+            <h2
+              id="brief-drawer-title"
+              className="font-display text-base sm:text-xl font-semibold tracking-tight text-[#09090B] break-words"
+            >
+              {brief.title}
+            </h2>
           </div>
-          <h2
-            id="brief-drawer-title"
-            className="font-display text-base sm:text-xl font-semibold tracking-tight text-[#09090B] break-words"
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close brief details"
+            className="shrink-0 rounded-md border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B] transition-colors cursor-pointer"
           >
-            {brief.title}
-          </h2>
+            <X className="h-4 w-4" strokeWidth={1.75} />
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close brief details"
-          className="shrink-0 rounded-md border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B] transition-colors cursor-pointer"
+        {/* 3-Tab Segmented Control */}
+        <div
+          role="tablist"
+          aria-label="Brief workspace sections"
+          className="grid grid-cols-3 rounded-md border border-[#E4E4E7] bg-[#F4F4F5] p-1"
         >
-          <X className="h-4 w-4" strokeWidth={1.75} />
-        </button>
+          {(
+            [
+              { id: "scope", label: "Scope", icon: FileText },
+              { id: "roadmap", label: "Roadmap & Risks", icon: GitBranch },
+              { id: "email", label: "Client Email", icon: Mail },
+            ] as const
+          ).map(({ id, label, icon: Icon }) => {
+            const isActive = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(id)}
+                className={`relative flex items-center justify-center gap-1.5 rounded-[5px] px-2 py-1.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  isActive
+                    ? "bg-white text-[#09090B] border border-[#E4E4E7] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                    : "text-[#52525B] hover:text-[#09090B] border border-transparent"
+                }`}
+              >
+                <Icon
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    isActive ? "text-[#09090B]" : "text-[#71717A]"
+                  }`}
+                  strokeWidth={1.75}
+                />
+                <span className="truncate">{label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Body */}
@@ -189,194 +388,578 @@ function BriefDrawerPanel({
             role="alert"
             className="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700"
           >
-            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" strokeWidth={1.75} />
+            <AlertCircle
+              className="h-4 w-4 shrink-0 text-rose-600 mt-0.5"
+              strokeWidth={1.75}
+            />
             <span>{actionError}</span>
           </div>
         ) : null}
 
-        {/* Inline Status Bar & Metadata Grid */}
-        <div className="rounded-lg border border-[#E4E4E7] bg-white p-4 space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] pb-3.5">
-            <div className="space-y-1">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                Workflow Status
-              </p>
-              <StatusBadge status={brief.status} />
-            </div>
+        {activeTab === "scope" ? (
+          <>
+            {/* Inline Status Bar & Metadata Grid */}
+            <div className="rounded-lg border border-[#E4E4E7] bg-white p-4 space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] pb-3.5">
+                <div className="space-y-1">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                    Workflow Status
+                  </p>
+                  <StatusBadge status={brief.status} />
+                </div>
 
-            <div className="flex items-center gap-2">
-              {isSavingStatus ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#52525B]" />
-              ) : null}
-              <label htmlFor="drawer-status-select" className="sr-only">
-                Change brief status
-              </label>
-              <div className="relative">
-                <select
-                  id="drawer-status-select"
-                  value={brief.status}
-                  disabled={isSavingStatus || isDeleting}
-                  onChange={(e) =>
-                    handleStatusSelect(e.target.value as BriefStatus)
-                  }
-                  className="appearance-none rounded-md border border-[#E4E4E7] bg-white pl-3 pr-8 py-1.5 text-xs font-medium text-[#09090B] transition-colors hover:border-[#D4D4D8] focus:border-[#2563EB] focus-visible:outline-none disabled:opacity-60 cursor-pointer"
-                >
-                  {BRIEF_STATUS_OPTIONS.map((statusOption) => (
-                    <option key={statusOption} value={statusOption}>
-                      {statusOption}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717A]"
-                  strokeWidth={1.75}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-            <div className="space-y-1 min-w-0">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                <Briefcase className="h-3 w-3 shrink-0" strokeWidth={1.75} />
-                Client
-              </span>
-              <p className="font-medium text-[#09090B] truncate">
-                {brief.client_name}
-              </p>
-            </div>
-
-            <div className="space-y-1 min-w-0">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                <Tag className="h-3 w-3 shrink-0" strokeWidth={1.75} />
-                Category
-              </span>
-              <p className="font-medium text-[#09090B] truncate">
-                {brief.category}
-              </p>
-            </div>
-
-            <div className="space-y-1 col-span-2 sm:col-span-1 min-w-0">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                <Clock3 className="h-3 w-3 shrink-0" strokeWidth={1.75} />
-                Timeline
-              </span>
-              <p className="font-medium text-[#09090B] truncate tabular-nums">
-                {brief.timeline}
-              </p>
-            </div>
-
-            {brief.tone ? (
-              <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-[#F4F4F5]">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                  Tone
-                </span>
-                <p className="text-xs text-[#09090B]">{brief.tone}</p>
-              </div>
-            ) : null}
-
-            {brief.goal ? (
-              <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-[#F4F4F5]">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                  Project Goal
-                </span>
-                <p className="text-xs leading-relaxed text-[#52525B]">
-                  {brief.goal}
-                </p>
-              </div>
-            ) : null}
-
-            {brief.budget ? (
-              <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-[#F4F4F5]">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                  <Calendar className="h-3 w-3" strokeWidth={1.75} />
-                  Estimated Budget
-                </span>
-                <p className="font-mono text-xs text-[#09090B] tabular-nums">
-                  {brief.budget}
-                </p>
-              </div>
-            ) : null}
-          </div>
-        </div>
-
-        {/* Executive Summary */}
-        <section className="space-y-2">
-          <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
-            Executive Summary
-          </h3>
-          <div className="rounded-lg border border-[#E4E4E7] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-            <p className="text-sm leading-relaxed text-[#09090B] whitespace-pre-line">
-              {brief.executive_summary}
-            </p>
-          </div>
-        </section>
-
-        {/* Numbered Deliverables Checklist */}
-        <section className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
-              Deliverables Checklist
-            </h3>
-            {brief.deliverables.length > 0 ? (
-              <span className="rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[11px] text-[#52525B] tabular-nums">
-                {reviewedCount}/{brief.deliverables.length} reviewed
-              </span>
-            ) : null}
-          </div>
-
-          {brief.deliverables.length > 0 ? (
-            <ol className="space-y-2">
-              {brief.deliverables.map((deliverable, index) => {
-                const isChecked = Boolean(checkedItems[index]);
-                const orderLabel = String(index + 1).padStart(2, "0");
-
-                return (
-                  <li key={`${brief.id}-del-${index}`}>
-                    <button
-                      type="button"
-                      onClick={() => toggleDeliverable(index)}
-                      aria-pressed={isChecked}
-                      className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors cursor-pointer ${
-                        isChecked
-                          ? "border-emerald-200 bg-emerald-50/70"
-                          : "border-[#E4E4E7] bg-white hover:bg-[#FAFAFA]"
-                      }`}
+                <div className="flex items-center gap-2">
+                  {isSavingStatus ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#52525B]" />
+                  ) : null}
+                  <label htmlFor="drawer-status-select" className="sr-only">
+                    Change brief status
+                  </label>
+                  <div className="relative">
+                    <select
+                      id="drawer-status-select"
+                      value={brief.status}
+                      disabled={isBusy}
+                      onChange={(e) =>
+                        handleStatusSelect(e.target.value as BriefStatus)
+                      }
+                      className="appearance-none rounded-md border border-[#E4E4E7] bg-white pl-3 pr-8 py-1.5 text-xs font-medium text-[#09090B] transition-colors hover:border-[#D4D4D8] focus:border-[#2563EB] focus-visible:outline-none disabled:opacity-60 cursor-pointer"
                     >
-                      <span
-                        className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border transition-colors ${
-                          isChecked
-                            ? "border-emerald-600 bg-emerald-600 text-white"
-                            : "border-[#D4D4D8] bg-white text-transparent"
-                        }`}
-                      >
-                        <Check className="h-3 w-3 stroke-[3]" />
-                      </span>
+                      {BRIEF_STATUS_OPTIONS.map((statusOption) => (
+                        <option key={statusOption} value={statusOption}>
+                          {statusOption}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717A]"
+                      strokeWidth={1.75}
+                    />
+                  </div>
+                </div>
+              </div>
 
-                      <span className="font-mono text-xs text-[#71717A] pt-0.5 shrink-0 tabular-nums">
-                        {orderLabel}
-                      </span>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                <div className="space-y-1 min-w-0">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                    <Briefcase className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+                    Client
+                  </span>
+                  <p className="font-medium text-[#09090B] truncate">
+                    {brief.client_name}
+                  </p>
+                </div>
 
-                      <span
-                        className={`flex-1 text-sm leading-relaxed ${
-                          isChecked
-                            ? "text-[#71717A] line-through"
-                            : "text-[#09090B]"
-                        }`}
-                      >
-                        {deliverable}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          ) : (
-            <div className="rounded-lg border border-dashed border-[#E4E4E7] bg-white p-4 text-xs text-[#52525B]">
-              No deliverables listed for this brief yet.
+                <div className="space-y-1 min-w-0">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                    <Tag className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+                    Category
+                  </span>
+                  <p className="font-medium text-[#09090B] truncate">
+                    {brief.category}
+                  </p>
+                </div>
+
+                <div className="space-y-1 col-span-2 sm:col-span-1 min-w-0">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                    <Clock3 className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+                    Timeline
+                  </span>
+                  <p className="font-medium text-[#09090B] truncate tabular-nums">
+                    {brief.timeline}
+                  </p>
+                </div>
+
+                {brief.tone ? (
+                  <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-[#F4F4F5]">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                      Tone
+                    </span>
+                    <p className="text-xs text-[#09090B]">{brief.tone}</p>
+                  </div>
+                ) : null}
+
+                {brief.goal ? (
+                  <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-[#F4F4F5]">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                      Project Goal
+                    </span>
+                    <p className="text-xs leading-relaxed text-[#52525B]">
+                      {brief.goal}
+                    </p>
+                  </div>
+                ) : null}
+
+                {brief.budget ? (
+                  <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-[#F4F4F5]">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                      <Calendar className="h-3 w-3" strokeWidth={1.75} />
+                      Estimated Budget
+                    </span>
+                    <p className="font-mono text-xs text-[#09090B] tabular-nums">
+                      {brief.budget}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
             </div>
-          )}
-        </section>
+
+            {/* Executive Summary */}
+            <section className="space-y-2">
+              <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
+                Executive Summary
+              </h3>
+              <div className="rounded-lg border border-[#E4E4E7] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                <p className="text-sm leading-relaxed text-[#09090B] whitespace-pre-line">
+                  {brief.executive_summary}
+                </p>
+              </div>
+            </section>
+
+            {/* Numbered Deliverables Checklist */}
+            <section className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
+                  Deliverables Checklist
+                </h3>
+                {brief.deliverables.length > 0 ? (
+                  <span className="rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[11px] text-[#52525B] tabular-nums">
+                    {reviewedCount}/{brief.deliverables.length} reviewed
+                  </span>
+                ) : null}
+              </div>
+
+              {brief.deliverables.length > 0 ? (
+                <ol className="space-y-2">
+                  {brief.deliverables.map((deliverable, index) => {
+                    const isChecked = Boolean(checkedItems[index]);
+                    const orderLabel = String(index + 1).padStart(2, "0");
+
+                    return (
+                      <li key={`${brief.id}-del-${index}`}>
+                        <button
+                          type="button"
+                          onClick={() => toggleDeliverable(index)}
+                          aria-pressed={isChecked}
+                          className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors cursor-pointer ${
+                            isChecked
+                              ? "border-emerald-200 bg-emerald-50/70"
+                              : "border-[#E4E4E7] bg-white hover:bg-[#FAFAFA]"
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border transition-colors ${
+                              isChecked
+                                ? "border-emerald-600 bg-emerald-600 text-white"
+                                : "border-[#D4D4D8] bg-white text-transparent"
+                            }`}
+                          >
+                            <Check className="h-3 w-3 stroke-[3]" />
+                          </span>
+
+                          <span className="font-mono text-xs text-[#71717A] pt-0.5 shrink-0 tabular-nums">
+                            {orderLabel}
+                          </span>
+
+                          <span
+                            className={`flex-1 text-sm leading-relaxed ${
+                              isChecked
+                                ? "text-[#71717A] line-through"
+                                : "text-[#09090B]"
+                            }`}
+                          >
+                            {deliverable}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : (
+                <div className="rounded-lg border border-dashed border-[#E4E4E7] bg-white p-4 text-xs text-[#52525B]">
+                  No deliverables listed for this brief yet.
+                </div>
+              )}
+            </section>
+
+            {/* Refine with AI Panel */}
+            <section className="rounded-lg border border-[#E4E4E7] bg-white p-4 space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Wand2
+                    className="h-3.5 w-3.5 text-[#52525B]"
+                    strokeWidth={1.75}
+                  />
+                  <h3 className="font-display text-xs sm:text-sm font-semibold text-[#09090B]">
+                    Refine with AI
+                  </h3>
+                </div>
+                {refineSuccess ? (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                    <Check className="h-3 w-3" strokeWidth={2} />
+                    Scope updated
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {REFINE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => {
+                      setRefineInstruction(preset.instruction);
+                      void runCopilotAction("refine", preset.instruction);
+                    }}
+                    className="rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-medium text-[#09090B] transition-colors hover:bg-[#F4F4F5] disabled:opacity-50 cursor-pointer"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              <form
+                onSubmit={handleRefineSubmit}
+                className="flex flex-col sm:flex-row gap-2"
+              >
+                <label htmlFor="refine-instruction-input" className="sr-only">
+                  Refinement instruction
+                </label>
+                <input
+                  id="refine-instruction-input"
+                  type="text"
+                  value={refineInstruction}
+                  onChange={(e) => setRefineInstruction(e.target.value)}
+                  disabled={isBusy}
+                  placeholder="Ask AI to adjust scope, deliverables, or timeline..."
+                  className="flex-1 rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs sm:text-sm text-[#09090B] placeholder:text-[#71717A] transition-colors focus:border-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/20 disabled:opacity-60"
+                />
+                <button
+                  type="submit"
+                  disabled={isBusy || !refineInstruction.trim()}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#18181B] px-4 py-2 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-[#27272A] disabled:opacity-50 cursor-pointer shrink-0"
+                >
+                  {isRefining ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Refining...</span>
+                    </>
+                  ) : (
+                    <span>Apply</span>
+                  )}
+                </button>
+              </form>
+            </section>
+          </>
+        ) : activeTab === "roadmap" ? (
+          !roadmap ? (
+            <section className="rounded-lg border border-[#E4E4E7] bg-white p-6 text-center space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-md border border-[#E4E4E7] bg-[#F4F4F5] text-[#18181B]">
+                <GitBranch className="h-5 w-5" strokeWidth={1.75} />
+              </div>
+              <div className="space-y-1.5 max-w-sm mx-auto">
+                <h3 className="font-display text-sm sm:text-base font-semibold text-[#09090B]">
+                  Execution Roadmap &amp; Risk Audit
+                </h3>
+                <p className="text-xs leading-relaxed text-[#52525B]">
+                  Generate a 3-phase milestone schedule, key delivery risks with
+                  mitigations, and kickoff discovery questions tailored to this
+                  brief.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => void runCopilotAction("roadmap")}
+                className="inline-flex items-center justify-center gap-2 rounded-md bg-[#18181B] px-4 py-2 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-[#27272A] disabled:opacity-60 cursor-pointer"
+              >
+                {isGeneratingRoadmap ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Generating roadmap...</span>
+                  </>
+                ) : (
+                  <span>Generate Execution Roadmap &amp; Risk Audit</span>
+                )}
+              </button>
+            </section>
+          ) : (
+            <div className="space-y-6">
+              {/* Roadmap Header + Regenerate */}
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-display text-sm font-semibold text-[#09090B]">
+                    Execution Milestones
+                  </h3>
+                  <p className="text-xs text-[#52525B]">
+                    3-phase delivery schedule grounded in scope &amp; timeline.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void runCopilotAction("roadmap")}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-[#09090B] hover:bg-[#F4F4F5] transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+                >
+                  {isGeneratingRoadmap ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw
+                      className="h-3.5 w-3.5 text-[#52525B]"
+                      strokeWidth={1.75}
+                    />
+                  )}
+                  <span>
+                    {isGeneratingRoadmap ? "Regenerating..." : "Regenerate"}
+                  </span>
+                </button>
+              </div>
+
+              {/* Vertical Milestone Timeline Cards */}
+              <ol className="relative space-y-3 border-l border-[#E4E4E7] ml-2.5 pl-5">
+                {roadmap.phases.map((phase, idx) => (
+                  <li
+                    key={`${brief.id}-phase-${idx}`}
+                    className="relative rounded-lg border border-[#E4E4E7] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-2.5"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[25px] top-4 flex h-2.5 w-2.5 rounded-full border-2 border-white bg-[#18181B] ring-1 ring-[#E4E4E7]"
+                    />
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="font-display text-xs sm:text-sm font-semibold text-[#09090B]">
+                        {phase.phase}
+                      </h4>
+                      <span className="rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-2 py-0.5 font-mono text-[11px] text-[#52525B] tabular-nums">
+                        {phase.duration}
+                      </span>
+                    </div>
+
+                    <p className="text-xs leading-relaxed text-[#52525B]">
+                      {phase.focus}
+                    </p>
+
+                    {phase.tasks.length > 0 ? (
+                      <ul className="space-y-1.5 pt-1 border-t border-[#F4F4F5]">
+                        {phase.tasks.map((task, taskIdx) => (
+                          <li
+                            key={`${brief.id}-phase-${idx}-task-${taskIdx}`}
+                            className="flex items-start gap-2 text-xs text-[#09090B]"
+                          >
+                            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#71717A]" />
+                            <span className="leading-relaxed">{task}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
+
+              {/* Risk & Mitigation 2-Column List */}
+              {roadmap.risks.length > 0 ? (
+                <section className="space-y-2.5">
+                  <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
+                    Risk &amp; Mitigation Audit
+                  </h3>
+                  <div className="space-y-2.5">
+                    {roadmap.risks.map((item, idx) => (
+                      <div
+                        key={`${brief.id}-risk-${idx}`}
+                        className="grid gap-3 sm:grid-cols-2 rounded-lg border border-[#E4E4E7] bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+                      >
+                        <div className="space-y-1">
+                          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-amber-700">
+                            <AlertTriangle
+                              className="h-3 w-3"
+                              strokeWidth={1.75}
+                            />
+                            Risk
+                          </span>
+                          <p className="text-xs font-medium leading-relaxed text-[#09090B]">
+                            {item.risk}
+                          </p>
+                        </div>
+
+                        <div className="space-y-1 sm:border-l sm:border-[#F4F4F5] sm:pl-3">
+                          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-emerald-700">
+                            <ShieldCheck
+                              className="h-3 w-3"
+                              strokeWidth={1.75}
+                            />
+                            Mitigation
+                          </span>
+                          <p className="text-xs leading-relaxed text-[#52525B]">
+                            {item.mitigation}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+
+              {/* Client Discovery Questions Checklist */}
+              {roadmap.discovery_questions.length > 0 ? (
+                <section className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
+                      Client Discovery Questions
+                    </h3>
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#71717A] tabular-nums">
+                      <HelpCircle className="h-3 w-3" strokeWidth={1.75} />
+                      {roadmap.discovery_questions.length} questions
+                    </span>
+                  </div>
+
+                  <ol className="space-y-2">
+                    {roadmap.discovery_questions.map((question, idx) => {
+                      const isChecked = Boolean(checkedQuestions[idx]);
+                      const orderLabel = String(idx + 1).padStart(2, "0");
+                      return (
+                        <li key={`${brief.id}-q-${idx}`}>
+                          <button
+                            type="button"
+                            onClick={() => toggleQuestion(idx)}
+                            aria-pressed={isChecked}
+                            className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors cursor-pointer ${
+                              isChecked
+                                ? "border-emerald-200 bg-emerald-50/70"
+                                : "border-[#E4E4E7] bg-white hover:bg-[#FAFAFA]"
+                            }`}
+                          >
+                            <span
+                              className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border transition-colors ${
+                                isChecked
+                                  ? "border-emerald-600 bg-emerald-600 text-white"
+                                  : "border-[#D4D4D8] bg-white text-transparent"
+                              }`}
+                            >
+                              <Check className="h-3 w-3 stroke-[3]" />
+                            </span>
+
+                            <span className="font-mono text-xs text-[#71717A] pt-0.5 shrink-0 tabular-nums">
+                              {orderLabel}
+                            </span>
+
+                            <span
+                              className={`flex-1 text-xs sm:text-sm leading-relaxed ${
+                                isChecked
+                                  ? "text-[#71717A] line-through"
+                                  : "text-[#09090B]"
+                              }`}
+                            >
+                              {question}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
+              ) : null}
+            </div>
+          )
+        ) : !proposal ? (
+          <section className="rounded-lg border border-[#E4E4E7] bg-white p-6 text-center space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-md border border-[#E4E4E7] bg-[#F4F4F5] text-[#18181B]">
+              <Mail className="h-5 w-5" strokeWidth={1.75} />
+            </div>
+            <div className="space-y-1.5 max-w-sm mx-auto">
+              <h3 className="font-display text-sm sm:text-base font-semibold text-[#09090B]">
+                Client Proposal Email
+              </h3>
+              <p className="text-xs leading-relaxed text-[#52525B]">
+                Draft a concise, high-trust proposal email summarizing the
+                project scope, deliverables, and timeline for{" "}
+                {brief.client_name}.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => void runCopilotAction("proposal")}
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-[#18181B] px-4 py-2 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-[#27272A] disabled:opacity-60 cursor-pointer"
+            >
+              {isGeneratingProposal ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Drafting email...</span>
+                </>
+              ) : (
+                <span>Draft Client Proposal Email</span>
+              )}
+            </button>
+          </section>
+        ) : (
+          <section className="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
+                Proposal Email Draft
+              </span>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void runCopilotAction("proposal")}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-[#09090B] hover:bg-[#F4F4F5] transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {isGeneratingProposal ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw
+                      className="h-3.5 w-3.5 text-[#52525B]"
+                      strokeWidth={1.75}
+                    />
+                  )}
+                  <span>
+                    {isGeneratingProposal ? "Drafting..." : "Regenerate"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    copiedEmail
+                      ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
+                      : "bg-[#18181B] text-white hover:bg-[#27272A]"
+                  }`}
+                >
+                  {copiedEmail ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      <span>Copy Email</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="border-b border-[#E4E4E7] px-4 py-3 space-y-1">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                Subject
+              </span>
+              <p className="text-sm font-semibold text-[#09090B]">
+                {proposal.subject}
+              </p>
+            </div>
+
+            <div className="p-4">
+              <p className="text-sm leading-relaxed text-[#09090B] whitespace-pre-line">
+                {proposal.body}
+              </p>
+            </div>
+          </section>
+        )}
       </div>
 
       {/* Sticky Footer Actions */}
@@ -464,6 +1047,7 @@ export default function BriefDetailDrawer({
   brief,
   onClose,
   onStatusChange,
+  onBriefUpdated,
   onDelete,
 }: BriefDetailDrawerProps) {
   useEffect(() => {
@@ -499,6 +1083,7 @@ export default function BriefDetailDrawer({
             brief={brief}
             onClose={onClose}
             onStatusChange={onStatusChange}
+            onBriefUpdated={onBriefUpdated}
             onDelete={onDelete}
           />
         </div>
