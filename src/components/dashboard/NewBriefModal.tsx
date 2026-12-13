@@ -4,8 +4,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
+  FileText,
   Loader2,
-  Sparkles,
   Wand2,
   X,
 } from "lucide-react";
@@ -34,7 +34,7 @@ const SAMPLE_PROJECT: BriefTemplatePrefill = {
 };
 
 const FIELD_CLASS =
-  "w-full rounded-xl border border-white/[0.08] bg-input px-3.5 py-2.5 text-sm text-foreground placeholder:text-subtle transition-colors focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:opacity-60";
+  "w-full rounded-md border border-[#E4E4E7] bg-white px-3.5 py-2 text-sm text-[#09090B] placeholder:text-[#71717A] transition-colors focus:border-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/20 disabled:opacity-60";
 
 function NewBriefDialogContent({
   initialValues,
@@ -140,14 +140,14 @@ function NewBriefDialogContent({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2.5 sm:p-6">
-      {/* Backdrop */}
+      {/* Subtle Backdrop */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.18 }}
         onClick={handleClose}
-        className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+        className="fixed inset-0 bg-black/25 backdrop-blur-[2px]"
         aria-hidden="true"
       />
 
@@ -156,35 +156,29 @@ function NewBriefDialogContent({
         role="dialog"
         aria-modal="true"
         aria-labelledby="new-brief-modal-heading"
-        initial={{ opacity: 0, scale: 0.96, y: 12 }}
+        initial={{ opacity: 0, scale: 0.97, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 12 }}
-        transition={{ duration: 0.2, ease: "easeOut" }}
-        className="relative z-10 flex max-h-[calc(100dvh-1.25rem)] sm:max-h-[calc(100dvh-2.5rem)] w-full max-w-xl flex-col rounded-2xl border border-white/[0.08] bg-[#0D111A]/95 backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04),0_24px_64px_-12px_rgba(0,0,0,0.85)] overflow-hidden"
+        exit={{ opacity: 0, scale: 0.97, y: 8 }}
+        transition={{ duration: 0.18, ease: "easeOut" }}
+        className="relative z-10 flex max-h-[calc(100dvh-1.25rem)] sm:max-h-[calc(100dvh-2.5rem)] w-full max-w-xl flex-col rounded-lg border border-[#E4E4E7] bg-white shadow-xl overflow-hidden"
       >
-        {/* Ambient subtle top gradient */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(99,102,241,0.22),transparent)]"
-        />
-
         {/* Header */}
-        <div className="relative flex flex-col gap-3 border-b border-white/[0.08] px-4 py-4 sm:px-6 sm:py-5 shrink-0">
+        <div className="flex flex-col gap-3 border-b border-[#E4E4E7] px-4 py-4 sm:px-6 sm:py-5 shrink-0">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent-violet text-white shadow-md shadow-accent/25 ring-1 ring-white/15">
-                <Sparkles className="h-4 w-4" />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#E4E4E7] bg-[#F4F4F5] text-[#18181B]">
+                <FileText className="h-4 w-4" strokeWidth={1.75} />
               </div>
               <div className="min-w-0">
                 <h2
                   id="new-brief-modal-heading"
-                  className="font-display text-base sm:text-lg font-semibold tracking-tight text-foreground"
+                  className="font-display text-base sm:text-lg font-semibold tracking-tight text-[#09090B]"
                 >
-                  Generate AI Project Brief
+                  New client brief
                 </h2>
-                <p className="text-xs text-muted line-clamp-2">
-                  Describe the project idea and let BriefMind synthesize a
-                  structured brief.
+                <p className="text-xs text-[#52525B] line-clamp-2">
+                  Describe the project scope to generate an executive summary,
+                  deliverables, and timeline.
                 </p>
               </div>
             </div>
@@ -194,10 +188,10 @@ function NewBriefDialogContent({
                 type="button"
                 disabled={isGenerating}
                 onClick={handleFillSample}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1.5 text-[11px] font-medium text-indigo-300 hover:border-indigo-500/50 hover:bg-indigo-500/20 transition-colors disabled:opacity-50 cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1.5 text-[11px] font-medium text-[#09090B] hover:bg-[#F4F4F5] transition-colors disabled:opacity-50 cursor-pointer"
               >
-                <Wand2 className="h-3 w-3" />
-                <span>Fill Sample Project</span>
+                <Wand2 className="h-3 w-3 text-[#52525B]" strokeWidth={1.75} />
+                <span>Fill sample</span>
               </button>
 
               <button
@@ -205,9 +199,9 @@ function NewBriefDialogContent({
                 disabled={isGenerating}
                 onClick={handleClose}
                 aria-label="Close modal"
-                className="rounded-lg border border-white/[0.08] bg-input p-1.5 text-muted hover:border-border-strong hover:text-foreground transition-colors disabled:opacity-50 cursor-pointer"
+                className="rounded-md border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B] transition-colors disabled:opacity-50 cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" strokeWidth={1.75} />
               </button>
             </div>
           </div>
@@ -216,24 +210,24 @@ function NewBriefDialogContent({
             type="button"
             disabled={isGenerating}
             onClick={handleFillSample}
-            className="inline-flex sm:hidden self-start items-center gap-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1.5 text-[11px] font-medium text-indigo-300 hover:border-indigo-500/50 hover:bg-indigo-500/20 transition-colors disabled:opacity-50 cursor-pointer"
+            className="inline-flex sm:hidden self-start items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1.5 text-[11px] font-medium text-[#09090B] hover:bg-[#F4F4F5] transition-colors disabled:opacity-50 cursor-pointer"
           >
-            <Wand2 className="h-3 w-3" />
-            <span>Fill Sample Project</span>
+            <Wand2 className="h-3 w-3 text-[#52525B]" strokeWidth={1.75} />
+            <span>Fill sample</span>
           </button>
         </div>
 
         {/* Form */}
         <form
           onSubmit={handleSubmit}
-          className="relative overflow-y-auto p-4 sm:p-6 space-y-4"
+          className="overflow-y-auto p-4 sm:p-6 space-y-4"
         >
           {errorMessage ? (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
+              className="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700"
             >
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" strokeWidth={1.75} />
               <span>{errorMessage}</span>
             </div>
           ) : null}
@@ -242,7 +236,7 @@ function NewBriefDialogContent({
             <div className="space-y-1.5">
               <label
                 htmlFor="brief-title"
-                className="block text-xs font-medium text-foreground/90"
+                className="block text-xs font-medium text-[#09090B]"
               >
                 Project Title
               </label>
@@ -261,7 +255,7 @@ function NewBriefDialogContent({
             <div className="space-y-1.5">
               <label
                 htmlFor="brief-client"
-                className="block text-xs font-medium text-foreground/90"
+                className="block text-xs font-medium text-[#09090B]"
               >
                 Client / Brand Name
               </label>
@@ -282,7 +276,7 @@ function NewBriefDialogContent({
             <div className="space-y-1.5">
               <label
                 htmlFor="brief-category"
-                className="block text-xs font-medium text-foreground/90"
+                className="block text-xs font-medium text-[#09090B]"
               >
                 Category
               </label>
@@ -304,7 +298,7 @@ function NewBriefDialogContent({
             <div className="space-y-1.5">
               <label
                 htmlFor="brief-tone"
-                className="block text-xs font-medium text-foreground/90"
+                className="block text-xs font-medium text-[#09090B]"
               >
                 Tone
               </label>
@@ -327,7 +321,7 @@ function NewBriefDialogContent({
           <div className="space-y-1.5">
             <label
               htmlFor="brief-goal"
-              className="block text-xs font-medium text-foreground/90"
+              className="block text-xs font-medium text-[#09090B]"
             >
               Project Goal
             </label>
@@ -343,12 +337,12 @@ function NewBriefDialogContent({
             />
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-white/[0.08] pt-4">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[#E4E4E7] pt-4">
             <button
               type="button"
               disabled={isGenerating}
               onClick={handleClose}
-              className="w-full sm:w-auto rounded-xl border border-white/[0.08] bg-input px-4 py-2.5 sm:py-2 text-xs sm:text-sm font-medium text-muted hover:border-border-strong hover:text-foreground transition-colors disabled:opacity-50 cursor-pointer"
+              className="w-full sm:w-auto rounded-md border border-[#E4E4E7] bg-white px-4 py-2 text-xs sm:text-sm font-medium text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B] transition-colors disabled:opacity-50 cursor-pointer"
             >
               Cancel
             </button>
@@ -356,18 +350,15 @@ function NewBriefDialogContent({
             <button
               type="submit"
               disabled={isGenerating}
-              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-accent to-accent-violet px-5 py-2.5 sm:py-2 text-xs sm:text-sm font-medium text-white shadow-[0_0_20px_-4px_rgba(99,102,241,0.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-md bg-[#18181B] px-5 py-2 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer"
             >
               {isGenerating ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Generating with Gemini AI...</span>
+                  <span>Generating brief...</span>
                 </>
               ) : (
-                <>
-                  <Sparkles className="h-4 w-4" />
-                  <span>Generate Brief</span>
-                </>
+                <span>Generate brief</span>
               )}
             </button>
           </div>

@@ -21,7 +21,7 @@ interface SettingsProfileCardProps {
 }
 
 const INPUT_CLASS =
-  "w-full rounded-xl border border-border bg-input pl-9 pr-3.5 py-2.5 text-sm text-foreground placeholder:text-subtle transition-colors focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:opacity-60";
+  "w-full rounded-md border border-[#E4E4E7] bg-white pl-9 pr-3.5 py-2 text-sm text-[#09090B] placeholder:text-[#71717A] transition-colors focus:border-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/20 disabled:opacity-60";
 
 /** Editable personal & workspace profile form with read-only email display. */
 export function SettingsProfileCard({
@@ -95,13 +95,13 @@ export function SettingsProfileCard({
   }
 
   return (
-    <section className="surface-card rounded-2xl p-4 sm:p-8 space-y-6">
-      <div className="flex flex-col gap-2 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
+    <section className="rounded-lg border border-[#E4E4E7] bg-white p-4 sm:p-8 space-y-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+      <div className="flex flex-col gap-2 border-b border-[#E4E4E7] pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <h2 className="font-display text-lg font-semibold tracking-tight text-foreground">
+          <h2 className="font-display text-lg font-semibold tracking-tight text-[#09090B]">
             Workspace &amp; Account Profile
           </h2>
-          <p className="text-xs sm:text-sm text-muted">
+          <p className="text-xs sm:text-sm text-[#52525B]">
             Update your personal display name and active workspace label.
           </p>
         </div>
@@ -110,10 +110,10 @@ export function SettingsProfileCard({
           <span
             role="status"
             aria-live="polite"
-            className="inline-flex items-center gap-1.5 self-start rounded-full border border-emerald-500/35 bg-emerald-500/15 px-3 py-1 text-xs font-medium text-approved"
+            className="inline-flex items-center gap-1.5 self-start rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700"
           >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            Saved!
+            <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Saved
           </span>
         ) : null}
       </div>
@@ -121,9 +121,9 @@ export function SettingsProfileCard({
       {profileError ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
+          className="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700"
         >
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
+          <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" strokeWidth={1.75} />
           <span>{profileError}</span>
         </div>
       ) : null}
@@ -133,12 +133,15 @@ export function SettingsProfileCard({
           <div className="space-y-1.5">
             <label
               htmlFor="settings-full-name"
-              className="block text-xs font-medium text-foreground/90"
+              className="block text-xs font-medium text-[#09090B]"
             >
               Full Name
             </label>
             <div className="relative">
-              <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
+              <User
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]"
+                strokeWidth={1.75}
+              />
               <input
                 id="settings-full-name"
                 type="text"
@@ -157,12 +160,15 @@ export function SettingsProfileCard({
           <div className="space-y-1.5">
             <label
               htmlFor="settings-workspace-name"
-              className="block text-xs font-medium text-foreground/90"
+              className="block text-xs font-medium text-[#09090B]"
             >
               Workspace Name
             </label>
             <div className="relative">
-              <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
+              <Building2
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]"
+                strokeWidth={1.75}
+              />
               <input
                 id="settings-workspace-name"
                 type="text"
@@ -182,32 +188,32 @@ export function SettingsProfileCard({
 
         {/* Read-only Email Badge */}
         <div className="space-y-1.5">
-          <span className="block text-xs font-medium text-foreground/90">
+          <span className="block text-xs font-medium text-[#09090B]">
             Account Email
           </span>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-input/80 px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <Mail className="h-4 w-4 shrink-0 text-subtle" />
-              <span className="truncate font-mono text-xs sm:text-sm text-foreground/90">
+              <Mail className="h-4 w-4 shrink-0 text-[#71717A]" strokeWidth={1.75} />
+              <span className="truncate font-mono text-xs sm:text-sm text-[#09090B]">
                 {userEmail || "No email on file"}
               </span>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-approved">
-              <ShieldCheck className="h-3 w-3" />
+            <span className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-[#52525B]">
+              <ShieldCheck className="h-3 w-3 text-emerald-600" strokeWidth={1.75} />
               Read-only
             </span>
           </div>
         </div>
 
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-border pt-5">
-          <p className="min-w-0 flex-1 font-mono text-[11px] text-subtle truncate">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-[#E4E4E7] pt-5">
+          <p className="min-w-0 flex-1 font-mono text-[11px] text-[#71717A] truncate tabular-nums">
             ID: {profileId}
           </p>
 
           <button
             type="submit"
             disabled={isSavingProfile}
-            className="inline-flex w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-accent to-accent-violet px-4 py-2.5 text-xs sm:text-sm font-medium text-white shadow-lg shadow-accent/25 transition-all hover:brightness-110 disabled:opacity-65 cursor-pointer"
+            className="inline-flex w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-md bg-[#18181B] px-4 py-2 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-[#27272A] disabled:opacity-65 cursor-pointer"
           >
             {isSavingProfile ? (
               <>
@@ -215,7 +221,7 @@ export function SettingsProfileCard({
                 <span>Saving...</span>
               </>
             ) : (
-              <span>Save Changes</span>
+              <span>Save changes</span>
             )}
           </button>
         </div>

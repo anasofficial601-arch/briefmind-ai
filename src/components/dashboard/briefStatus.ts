@@ -16,18 +16,18 @@ export const STATUS_META: Record<
   }
 > = {
   Approved: {
-    badgeClass: "badge-approved",
-    dotClass: "bg-approved",
+    badgeClass: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+    dotClass: "bg-emerald-600",
     icon: CheckCircle2,
   },
   "In Review": {
-    badgeClass: "badge-review",
-    dotClass: "bg-review",
+    badgeClass: "bg-amber-50 text-amber-700 border border-amber-200",
+    dotClass: "bg-amber-500",
     icon: Clock3,
   },
   Draft: {
-    badgeClass: "badge-draft",
-    dotClass: "bg-draft",
+    badgeClass: "bg-zinc-100 text-zinc-700 border border-zinc-200",
+    dotClass: "bg-zinc-500",
     icon: FileEdit,
   },
 };

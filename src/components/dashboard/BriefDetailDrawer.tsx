@@ -150,23 +150,23 @@ function BriefDrawerPanel({
       animate={{ x: 0 }}
       exit={{ x: "100%" }}
       transition={{ type: "spring", stiffness: 360, damping: 36 }}
-      className="relative z-10 flex h-full w-full sm:max-w-xl flex-col border-l border-white/[0.08] bg-[#0D111A] shadow-2xl"
+      className="relative z-10 flex h-full w-full sm:max-w-xl flex-col border-l border-[#E4E4E7] bg-white shadow-2xl"
     >
       {/* Sticky Header */}
-      <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/[0.08] bg-[#0D111A]/95 backdrop-blur-md px-4 py-4 sm:px-6 sm:py-5 shrink-0">
+      <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#E4E4E7] bg-white/95 backdrop-blur-sm px-4 py-4 sm:px-6 sm:py-5 shrink-0">
         <div className="space-y-1.5 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            <span className="rounded-md border border-white/[0.08] bg-input px-2 py-0.5 font-mono text-[11px] text-accent-hover">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#52525B]">
+            <span className="rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-2 py-0.5 font-mono text-[11px] text-[#09090B]">
               {brief.category}
             </span>
-            <span className="text-subtle">·</span>
-            <span className="font-mono text-[11px] text-subtle">
+            <span className="text-[#D4D4D8]">·</span>
+            <span className="font-mono text-[11px] text-[#71717A] tabular-nums">
               Created {formatBriefDate(brief.created_at)}
             </span>
           </div>
           <h2
             id="brief-drawer-title"
-            className="font-display text-base sm:text-xl font-semibold tracking-tight text-foreground break-words"
+            className="font-display text-base sm:text-xl font-semibold tracking-tight text-[#09090B] break-words"
           >
             {brief.title}
           </h2>
@@ -176,39 +176,37 @@ function BriefDrawerPanel({
           type="button"
           onClick={onClose}
           aria-label="Close brief details"
-          className="shrink-0 rounded-lg border border-white/[0.08] bg-input p-1.5 text-muted hover:border-border-strong hover:text-foreground transition-colors cursor-pointer"
+          className="shrink-0 rounded-md border border-[#E4E4E7] bg-white p-1.5 text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B] transition-colors cursor-pointer"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" strokeWidth={1.75} />
         </button>
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6 space-y-6">
+      <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6 space-y-6 bg-[#FAFAFA]">
         {actionError ? (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
+            className="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700"
           >
-            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" strokeWidth={1.75} />
             <span>{actionError}</span>
           </div>
         ) : null}
 
         {/* Inline Status Bar & Metadata Grid */}
-        <div className="rounded-xl border border-white/[0.08] bg-input p-4 space-y-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03)]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
-            <div className="space-y-0.5">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-subtle">
+        <div className="rounded-lg border border-[#E4E4E7] bg-white p-4 space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] pb-3.5">
+            <div className="space-y-1">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
                 Workflow Status
               </p>
-              <div className="flex items-center gap-2 pt-0.5">
-                <StatusBadge status={brief.status} />
-              </div>
+              <StatusBadge status={brief.status} />
             </div>
 
             <div className="flex items-center gap-2">
               {isSavingStatus ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-hover" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#52525B]" />
               ) : null}
               <label htmlFor="drawer-status-select" className="sr-only">
                 Change brief status
@@ -221,7 +219,7 @@ function BriefDrawerPanel({
                   onChange={(e) =>
                     handleStatusSelect(e.target.value as BriefStatus)
                   }
-                  className="appearance-none rounded-xl border border-white/[0.08] bg-[#0D111A] pl-3 pr-8 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-border-strong focus:border-accent focus-visible:outline-none disabled:opacity-60 cursor-pointer"
+                  className="appearance-none rounded-md border border-[#E4E4E7] bg-white pl-3 pr-8 py-1.5 text-xs font-medium text-[#09090B] transition-colors hover:border-[#D4D4D8] focus:border-[#2563EB] focus-visible:outline-none disabled:opacity-60 cursor-pointer"
                 >
                   {BRIEF_STATUS_OPTIONS.map((statusOption) => (
                     <option key={statusOption} value={statusOption}>
@@ -229,69 +227,72 @@ function BriefDrawerPanel({
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle" />
+                <ChevronDown
+                  className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717A]"
+                  strokeWidth={1.75}
+                />
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
             <div className="space-y-1 min-w-0">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-subtle">
-                <Briefcase className="h-3 w-3 shrink-0" />
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                <Briefcase className="h-3 w-3 shrink-0" strokeWidth={1.75} />
                 Client
               </span>
-              <p className="font-medium text-foreground truncate">
+              <p className="font-medium text-[#09090B] truncate">
                 {brief.client_name}
               </p>
             </div>
 
             <div className="space-y-1 min-w-0">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-subtle">
-                <Tag className="h-3 w-3 shrink-0" />
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                <Tag className="h-3 w-3 shrink-0" strokeWidth={1.75} />
                 Category
               </span>
-              <p className="font-medium text-foreground truncate">
+              <p className="font-medium text-[#09090B] truncate">
                 {brief.category}
               </p>
             </div>
 
             <div className="space-y-1 col-span-2 sm:col-span-1 min-w-0">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-subtle">
-                <Clock3 className="h-3 w-3 shrink-0" />
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                <Clock3 className="h-3 w-3 shrink-0" strokeWidth={1.75} />
                 Timeline
               </span>
-              <p className="font-medium text-foreground truncate">
+              <p className="font-medium text-[#09090B] truncate tabular-nums">
                 {brief.timeline}
               </p>
             </div>
 
             {brief.tone ? (
-              <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-white/[0.06]">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-subtle">
+              <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-[#F4F4F5]">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
                   Tone
                 </span>
-                <p className="text-xs text-foreground/90">{brief.tone}</p>
+                <p className="text-xs text-[#09090B]">{brief.tone}</p>
               </div>
             ) : null}
 
             {brief.goal ? (
-              <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-white/[0.06]">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-subtle">
+              <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-[#F4F4F5]">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
                   Project Goal
                 </span>
-                <p className="text-xs leading-relaxed text-muted">
+                <p className="text-xs leading-relaxed text-[#52525B]">
                   {brief.goal}
                 </p>
               </div>
             ) : null}
 
             {brief.budget ? (
-              <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-white/[0.06]">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-subtle">
-                  <Calendar className="h-3 w-3" />
+              <div className="space-y-1 col-span-2 sm:col-span-3 pt-2 border-t border-[#F4F4F5]">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                  <Calendar className="h-3 w-3" strokeWidth={1.75} />
                   Estimated Budget
                 </span>
-                <p className="font-mono text-xs text-foreground">
+                <p className="font-mono text-xs text-[#09090B] tabular-nums">
                   {brief.budget}
                 </p>
               </div>
@@ -300,25 +301,25 @@ function BriefDrawerPanel({
         </div>
 
         {/* Executive Summary */}
-        <section className="space-y-2.5">
-          <h3 className="font-mono text-[11px] uppercase tracking-wider text-subtle">
+        <section className="space-y-2">
+          <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
             Executive Summary
           </h3>
-          <div className="rounded-xl border border-white/[0.08] bg-input p-4">
-            <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-line">
+          <div className="rounded-lg border border-[#E4E4E7] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <p className="text-sm leading-relaxed text-[#09090B] whitespace-pre-line">
               {brief.executive_summary}
             </p>
           </div>
         </section>
 
         {/* Numbered Deliverables Checklist */}
-        <section className="space-y-2.5">
+        <section className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-mono text-[11px] uppercase tracking-wider text-subtle">
+            <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
               Deliverables Checklist
             </h3>
             {brief.deliverables.length > 0 ? (
-              <span className="rounded-full border border-white/[0.08] bg-input px-2.5 py-0.5 font-mono text-[11px] text-muted">
+              <span className="rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[11px] text-[#52525B] tabular-nums">
                 {reviewedCount}/{brief.deliverables.length} reviewed
               </span>
             ) : null}
@@ -336,31 +337,31 @@ function BriefDrawerPanel({
                       type="button"
                       onClick={() => toggleDeliverable(index)}
                       aria-pressed={isChecked}
-                      className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors cursor-pointer ${
+                      className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors cursor-pointer ${
                         isChecked
-                          ? "border-emerald-500/30 bg-emerald-500/5"
-                          : "border-white/[0.08] bg-input hover:border-white/[0.15]"
+                          ? "border-emerald-200 bg-emerald-50/70"
+                          : "border-[#E4E4E7] bg-white hover:bg-[#FAFAFA]"
                       }`}
                     >
                       <span
-                        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                        className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border transition-colors ${
                           isChecked
-                            ? "border-approved bg-approved text-canvas"
-                            : "border-white/20 bg-[#0D111A] text-transparent"
+                            ? "border-emerald-600 bg-emerald-600 text-white"
+                            : "border-[#D4D4D8] bg-white text-transparent"
                         }`}
                       >
                         <Check className="h-3 w-3 stroke-[3]" />
                       </span>
 
-                      <span className="font-mono text-xs text-subtle pt-0.5 shrink-0">
+                      <span className="font-mono text-xs text-[#71717A] pt-0.5 shrink-0 tabular-nums">
                         {orderLabel}
                       </span>
 
                       <span
                         className={`flex-1 text-sm leading-relaxed ${
                           isChecked
-                            ? "text-muted line-through"
-                            : "text-foreground/90"
+                            ? "text-[#71717A] line-through"
+                            : "text-[#09090B]"
                         }`}
                       >
                         {deliverable}
@@ -371,7 +372,7 @@ function BriefDrawerPanel({
               })}
             </ol>
           ) : (
-            <div className="rounded-xl border border-dashed border-white/[0.08] bg-input/60 p-4 text-xs text-muted">
+            <div className="rounded-lg border border-dashed border-[#E4E4E7] bg-white p-4 text-xs text-[#52525B]">
               No deliverables listed for this brief yet.
             </div>
           )}
@@ -379,10 +380,10 @@ function BriefDrawerPanel({
       </div>
 
       {/* Sticky Footer Actions */}
-      <div className="sticky bottom-0 z-10 border-t border-white/[0.08] bg-[#0D111A]/95 backdrop-blur-md px-4 py-3.5 sm:px-6 sm:py-4 shrink-0">
+      <div className="sticky bottom-0 z-10 border-t border-[#E4E4E7] bg-white/95 backdrop-blur-sm px-4 py-3.5 sm:px-6 sm:py-4 shrink-0">
         {confirmingDelete ? (
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-            <p className="text-xs text-rose-200">
+            <p className="text-xs font-medium text-rose-700">
               Permanently delete this brief?
             </p>
             <div className="flex items-center gap-2">
@@ -390,7 +391,7 @@ function BriefDrawerPanel({
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setConfirmingDelete(false)}
-                className="flex-1 sm:flex-initial rounded-xl border border-white/[0.08] bg-input px-3 py-2 sm:py-1.5 text-xs font-medium text-muted hover:text-foreground transition-colors cursor-pointer"
+                className="flex-1 sm:flex-initial rounded-md border border-[#E4E4E7] bg-white px-3 py-2 sm:py-1.5 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B] transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -398,14 +399,14 @@ function BriefDrawerPanel({
                 type="button"
                 disabled={isDeleting}
                 onClick={handleConfirmDelete}
-                className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/20 px-3.5 py-2 sm:py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/30 transition-colors disabled:opacity-60 cursor-pointer"
+                className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-md border border-rose-200 bg-rose-600 px-3.5 py-2 sm:py-1.5 text-xs font-medium text-white hover:bg-rose-700 transition-colors disabled:opacity-60 cursor-pointer"
               >
                 {isDeleting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                 )}
-                <span>{isDeleting ? "Deleting..." : "Confirm Delete"}</span>
+                <span>{isDeleting ? "Deleting..." : "Confirm delete"}</span>
               </button>
             </div>
           </div>
@@ -415,30 +416,30 @@ function BriefDrawerPanel({
               type="button"
               disabled={isDeleting}
               onClick={() => setConfirmingDelete(true)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-300 hover:border-rose-500/40 hover:bg-rose-500/20 transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3.5 py-2 text-xs font-medium text-rose-700 hover:border-rose-200 hover:bg-rose-50 transition-colors cursor-pointer"
             >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>Delete Brief</span>
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>Delete brief</span>
             </button>
 
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleCopyMarkdown}
-                className={`inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                className={`inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
                   copiedMarkdown
-                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                    : "border-indigo-500/35 bg-indigo-500/15 text-indigo-200 hover:border-indigo-400/50 hover:bg-indigo-500/25"
+                    ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : "bg-[#18181B] text-white hover:bg-[#27272A]"
                 }`}
               >
                 {copiedMarkdown ? (
                   <>
-                    <Check className="h-3.5 w-3.5" />
+                    <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
                     <span>Copied Markdown</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="h-3.5 w-3.5" />
+                    <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
                     <span>Copy Brief as Markdown</span>
                   </>
                 )}
@@ -447,7 +448,7 @@ function BriefDrawerPanel({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-white/[0.08] bg-input px-4 py-2 text-xs font-medium text-foreground hover:border-border-strong transition-colors cursor-pointer"
+                className="rounded-md border border-[#E4E4E7] bg-white px-4 py-2 text-xs font-medium text-[#09090B] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
               >
                 Close
               </button>
@@ -482,14 +483,14 @@ export default function BriefDetailDrawer({
     <AnimatePresence>
       {brief ? (
         <div className="fixed inset-0 z-50 flex justify-end">
-          {/* Backdrop */}
+          {/* Subtle Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/25 backdrop-blur-[2px]"
             aria-hidden="true"
           />
 

@@ -12,10 +12,9 @@ import {
   Loader2,
   LogOut,
   Menu,
-  Plus,
-  Sparkles,
   X,
 } from "lucide-react";
+import BrandMark from "@/components/BrandMark";
 import { createClient } from "@/lib/supabase/client";
 import {
   DashboardProvider,
@@ -39,7 +38,7 @@ interface DashboardShellProps {
 const NAV_ITEMS = [
   {
     href: "/dashboard",
-    label: "Overview",
+    label: "Client Briefs",
     icon: LayoutDashboard,
     exact: true,
   },
@@ -52,9 +51,9 @@ const NAV_ITEMS = [
 ] as const;
 
 const PLAN_BADGE_STYLES: Record<PlanTier, string> = {
-  Starter: "border-slate-500/30 bg-slate-500/15 text-slate-300",
-  Pro: "border-indigo-500/35 bg-indigo-500/15 text-indigo-300",
-  Agency: "border-violet-500/35 bg-violet-500/15 text-violet-300",
+  Starter: "border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]",
+  Pro: "border-blue-200 bg-blue-50 text-[#2563EB]",
+  Agency: "border-[#18181B] bg-[#18181B] text-white",
 };
 
 function getInitials(name: string | null, email: string | null): string {
@@ -70,7 +69,7 @@ function getPageTitle(pathname: string): string {
   if (pathname.startsWith("/dashboard/settings")) {
     return "Account & Billing";
   }
-  return "AI Brief Studio";
+  return "Client Briefs";
 }
 
 function formatAiModelToast(aiModel?: BriefAiModel): string {
@@ -80,13 +79,12 @@ function formatAiModelToast(aiModel?: BriefAiModel): string {
   if (aiModel === "gemini-3.5-flash-lite") {
     return "Brief generated via Gemini 3.5 Flash-Lite";
   }
-  return "Brief generated via Smart Fallback";
+  return "Brief generated via Structured Template";
 }
 
 interface BriefCreatedToast {
   title: string;
   headline: string;
-  isGemini: boolean;
 }
 
 export default function DashboardShell({
@@ -172,9 +170,6 @@ export default function DashboardShell({
       setToastInfo({
         title: brief.title,
         headline: formatAiModelToast(aiModel),
-        isGemini:
-          aiModel === "gemini-3.8-flash" ||
-          aiModel === "gemini-3.5-flash-lite",
       });
     },
     [router]
@@ -188,7 +183,6 @@ export default function DashboardShell({
     } finally {
       setIsSigningOut(false);
       router.replace("/login");
-      router.refresh();
     }
   }
 
@@ -202,18 +196,16 @@ export default function DashboardShell({
 
   function renderSidebarContent(isMobile = false) {
     return (
-      <div className="flex h-full flex-col justify-between bg-[#0A0E17]/95 backdrop-blur-xl p-4">
+      <div className="flex h-full flex-col justify-between bg-[#F4F4F5] p-4">
         <div className="space-y-5">
           {/* Logo + Mobile Close */}
           <div className="flex items-center justify-between px-1 pt-1">
             <Link
               href="/dashboard"
-              className="flex items-center gap-2.5 group focus-visible:outline-none"
+              className="flex items-center gap-2.5 focus-visible:outline-none"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-accent to-accent-violet text-white shadow-md shadow-accent/25 ring-1 ring-white/15">
-                <Sparkles className="h-4 w-4" />
-              </div>
-              <span className="font-display text-base font-semibold tracking-tight text-foreground">
+              <BrandMark className="h-7 w-7" />
+              <span className="font-display text-sm font-semibold tracking-tight text-[#09090B]">
                 BriefMind AI
               </span>
             </Link>
@@ -223,28 +215,28 @@ export default function DashboardShell({
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close navigation menu"
-                className="rounded-lg p-1.5 text-muted hover:bg-surface-hover hover:text-foreground transition-colors cursor-pointer"
+                className="rounded-md p-1.5 text-[#52525B] hover:bg-zinc-200/70 hover:text-[#09090B] transition-colors cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" strokeWidth={1.75} />
               </button>
             ) : null}
           </div>
 
           {/* Workspace Badge & Plan Pill */}
-          <div className="rounded-xl border border-white/[0.08] bg-[#0D111A]/90 p-3 space-y-2.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+          <div className="rounded-lg border border-[#E4E4E7] bg-white p-3 space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-subtle">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
                 Workspace
               </span>
               <span
-                className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium ${PLAN_BADGE_STYLES[plan]}`}
+                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium ${PLAN_BADGE_STYLES[plan]}`}
               >
                 {plan}
               </span>
             </div>
             <div className="flex items-center gap-2 min-w-0">
-              <Building2 className="h-3.5 w-3.5 shrink-0 text-accent-hover" />
-              <p className="truncate text-xs font-medium text-foreground">
+              <Building2 className="h-3.5 w-3.5 shrink-0 text-[#52525B]" strokeWidth={1.75} />
+              <p className="truncate text-xs font-medium text-[#09090B]">
                 {workspaceName}
               </p>
             </div>
@@ -252,7 +244,7 @@ export default function DashboardShell({
 
           {/* Primary Navigation */}
           <nav aria-label="Dashboard navigation" className="space-y-1">
-            <p className="px-2 pb-1 font-mono text-[10px] uppercase tracking-wider text-subtle">
+            <p className="px-2 pb-1 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
               Navigation
             </p>
             {NAV_ITEMS.map(({ href, label, icon: Icon, exact }) => {
@@ -267,16 +259,17 @@ export default function DashboardShell({
                   onClick={() => {
                     if (isMobile) setMobileMenuOpen(false);
                   }}
-                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                     isActive
-                      ? "bg-surface-active text-foreground border border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]"
-                      : "text-muted hover:bg-surface-hover hover:text-foreground border border-transparent"
+                      ? "bg-white text-[#09090B] border border-[#E4E4E7] shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+                      : "text-[#52525B] hover:bg-zinc-200/60 hover:text-[#09090B] border border-transparent"
                   }`}
                 >
                   <Icon
                     className={`h-4 w-4 shrink-0 ${
-                      isActive ? "text-accent-hover" : "text-subtle"
+                      isActive ? "text-[#09090B]" : "text-[#71717A]"
                     }`}
+                    strokeWidth={1.75}
                   />
                   <span>{label}</span>
                 </Link>
@@ -286,16 +279,16 @@ export default function DashboardShell({
         </div>
 
         {/* Bottom User Card + Sign Out */}
-        <div className="space-y-2.5 border-t border-white/[0.08] pt-4">
-          <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-[#0D111A]/90 px-3 py-2.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent/30 to-accent-violet/30 border border-indigo-400/25 font-mono text-xs font-semibold text-indigo-200">
+        <div className="space-y-2 border-t border-[#E4E4E7] pt-4">
+          <div className="flex items-center gap-2.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#E4E4E7] bg-[#F4F4F5] font-mono text-xs font-semibold text-[#09090B]">
               {initials}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium text-foreground">
+              <p className="truncate text-xs font-medium text-[#09090B]">
                 {displayName}
               </p>
-              <p className="truncate font-mono text-[11px] text-subtle">
+              <p className="truncate font-mono text-[11px] text-[#71717A]">
                 {displayEmail}
               </p>
             </div>
@@ -305,12 +298,12 @@ export default function DashboardShell({
             type="button"
             onClick={handleSignOut}
             disabled={isSigningOut}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-transparent px-3 py-2 text-xs font-medium text-muted transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-foreground disabled:opacity-60 cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#52525B] transition-colors hover:bg-[#FAFAFA] hover:text-[#09090B] disabled:opacity-60 cursor-pointer"
           >
             {isSigningOut ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
             )}
             <span>{isSigningOut ? "Signing out..." : "Sign Out"}</span>
           </button>
@@ -321,9 +314,9 @@ export default function DashboardShell({
 
   return (
     <DashboardProvider value={contextValue}>
-      <div className="relative min-h-screen bg-canvas text-foreground flex overflow-x-hidden">
+      <div className="relative min-h-screen bg-[#FAFAFA] text-[#09090B] flex overflow-x-hidden">
         {/* Desktop Fixed Sidebar */}
-        <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col border-r border-white/[0.08]">
+        <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col border-r border-[#E4E4E7]">
           {renderSidebarContent(false)}
         </aside>
 
@@ -337,7 +330,7 @@ export default function DashboardShell({
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.18 }}
                 onClick={() => setMobileMenuOpen(false)}
-                className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+                className="fixed inset-0 bg-black/25 backdrop-blur-[2px]"
                 aria-hidden="true"
               />
               <motion.aside
@@ -345,7 +338,7 @@ export default function DashboardShell({
                 animate={{ x: 0 }}
                 exit={{ x: "-100%" }}
                 transition={{ type: "spring", stiffness: 360, damping: 34 }}
-                className="fixed inset-y-0 left-0 w-64 border-r border-white/[0.08] shadow-2xl"
+                className="fixed inset-y-0 left-0 w-64 border-r border-[#E4E4E7] shadow-xl"
               >
                 {renderSidebarContent(true)}
               </motion.aside>
@@ -355,47 +348,40 @@ export default function DashboardShell({
 
         {/* Main Content Area */}
         <div className="relative flex flex-1 flex-col lg:pl-64 min-w-0">
-          {/* Top Ambient Indigo Glow */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none fixed inset-x-0 top-0 lg:left-64 h-80 bg-[radial-gradient(ellipse_80%_60%_at_50%_-15%,rgba(99,102,241,0.16),transparent_70%)] z-0"
-          />
-
-          {/* Top Bar */}
-          <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-white/[0.08] bg-canvas/80 px-4 sm:px-6 lg:px-8 backdrop-blur-md">
+          {/* Clean Breadcrumb Top Bar */}
+          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#E4E4E7] bg-white/95 px-4 sm:px-6 lg:px-8 backdrop-blur-sm">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Open navigation menu"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#0D111A]/90 text-muted hover:text-foreground hover:border-border-strong lg:hidden cursor-pointer"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#E4E4E7] bg-white text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B] lg:hidden cursor-pointer"
               >
-                <Menu className="h-4 w-4" />
+                <Menu className="h-4 w-4" strokeWidth={1.75} />
               </button>
 
-              <div className="flex items-center gap-2 text-sm min-w-0">
-                <span className="hidden sm:inline truncate text-subtle">
+              <nav
+                aria-label="Breadcrumb"
+                className="flex items-center gap-2 text-xs sm:text-sm min-w-0"
+              >
+                <span className="hidden sm:inline truncate text-[#71717A]">
                   {workspaceName}
                 </span>
-                <span className="hidden sm:inline text-subtle">/</span>
-                <h1 className="font-display truncate text-sm sm:text-base font-semibold tracking-tight text-foreground">
+                <span className="hidden sm:inline text-[#D4D4D8]">/</span>
+                <span className="font-display truncate font-semibold tracking-tight text-[#09090B]">
                   {pageTitle}
-                </h1>
-              </div>
+                </span>
+              </nav>
             </div>
 
-            <button
-              type="button"
-              onClick={() => openNewBriefModal()}
-              className="inline-flex shrink-0 items-center gap-1.5 sm:gap-2 rounded-xl bg-gradient-to-r from-accent to-accent-violet px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-medium text-white shadow-[0_0_20px_-4px_rgba(99,102,241,0.55)] ring-1 ring-white/15 transition-all hover:brightness-110 cursor-pointer"
-            >
-              <Plus className="h-4 w-4" />
-              <span>New AI Brief</span>
-            </button>
+            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1 font-mono text-[11px] text-[#52525B]">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+              {plan} Plan
+            </span>
           </header>
 
           {/* Page Outlet */}
-          <main className="relative z-10 flex-1 min-w-0">
+          <main className="flex-1 min-w-0">
             <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
               {children}
             </div>
@@ -410,7 +396,7 @@ export default function DashboardShell({
           onCreated={handleBriefCreated}
         />
 
-        {/* Subtle Success Toast */}
+        {/* Clean Light Toast */}
         <AnimatePresence>
           {toastInfo ? (
             <motion.div
@@ -420,18 +406,14 @@ export default function DashboardShell({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.96 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 flex sm:max-w-sm items-center gap-3 rounded-xl border border-emerald-500/35 bg-[#0D111A]/95 px-4 py-3 shadow-2xl backdrop-blur-md"
+              className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 flex sm:max-w-sm items-center gap-3 rounded-lg border border-[#E4E4E7] bg-white px-4 py-3 shadow-lg"
             >
-              {toastInfo.isGemini ? (
-                <Sparkles className="h-4 w-4 shrink-0 text-accent-hover" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-approved" />
-              )}
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" strokeWidth={1.75} />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-foreground">
+                <p className="text-xs font-medium text-[#09090B]">
                   {toastInfo.headline}
                 </p>
-                <p className="truncate text-[11px] text-muted">
+                <p className="truncate text-[11px] text-[#52525B]">
                   {toastInfo.title}
                 </p>
               </div>
@@ -439,9 +421,9 @@ export default function DashboardShell({
                 type="button"
                 onClick={() => setToastInfo(null)}
                 aria-label="Dismiss notification"
-                className="rounded-md p-1 text-subtle hover:text-foreground transition-colors cursor-pointer"
+                className="rounded-md p-1 text-[#71717A] hover:text-[#09090B] transition-colors cursor-pointer"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" strokeWidth={1.75} />
               </button>
             </motion.div>
           ) : null}

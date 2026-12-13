@@ -30,9 +30,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${plusJakartaSans.variable} ${inter.variable} ${jetbrainsMono.variable} dark h-full antialiased`}
+      className={`${plusJakartaSans.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-canvas text-foreground font-sans selection:bg-accent/30 selection:text-indigo-200">
+      <body className="min-h-full flex flex-col bg-[#FAFAFA] text-[#09090B] font-sans selection:bg-[#2563EB]/15 selection:text-[#09090B]">
         {children}
       </body>
     </html>

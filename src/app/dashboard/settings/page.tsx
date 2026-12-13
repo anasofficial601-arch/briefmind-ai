@@ -7,8 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 function SettingsSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="h-11 w-72 rounded-xl bg-surface animate-pulse border border-border" />
-      <div className="h-80 rounded-2xl border border-border bg-surface animate-pulse" />
+      <div className="h-10 w-72 rounded-md bg-white animate-pulse border border-[#E4E4E7]" />
+      <div className="h-80 rounded-lg border border-[#E4E4E7] bg-white animate-pulse" />
     </div>
   );
 }

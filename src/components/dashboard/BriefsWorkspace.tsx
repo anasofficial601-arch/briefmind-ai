@@ -9,14 +9,16 @@ import {
   Eye,
   FileText,
   Layers,
+  Layout,
   ListChecks,
   Loader2,
   Plus,
   Search,
-  Sparkles,
   Timer,
   Trash2,
+  Workflow,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import {
   useDashboard,
@@ -48,13 +50,15 @@ const STATUS_FILTER_PILLS: readonly StatusFilter[] = [
 interface QuickStartTemplate {
   id: string;
   label: string;
+  icon: LucideIcon;
   prefill: BriefTemplatePrefill;
 }
 
 const QUICK_START_TEMPLATES: readonly QuickStartTemplate[] = [
   {
     id: "saas-mvp",
-    label: "⚡ SaaS MVP Brief",
+    label: "SaaS MVP Brief",
+    icon: Layers,
     prefill: {
       title: "Multi-Tenant Analytics SaaS MVP",
       clientName: "StrataMetrics",
@@ -65,7 +69,8 @@ const QUICK_START_TEMPLATES: readonly QuickStartTemplate[] = [
   },
   {
     id: "ai-agent",
-    label: "🤖 AI Agent Workflow",
+    label: "AI Agent Workflow",
+    icon: Workflow,
     prefill: {
       title: "Inbound Lead Qualification Agent",
       clientName: "RevOps Studio",
@@ -76,33 +81,21 @@ const QUICK_START_TEMPLATES: readonly QuickStartTemplate[] = [
   },
   {
     id: "landing-redesign",
-    label: "🎨 Landing Page Redesign",
+    label: "Landing Page Redesign",
+    icon: Layout,
     prefill: {
       title: "Enterprise Product Launch Redesign",
       clientName: "Luminary Cloud",
       category: "Landing Page",
       tone: "Bold & Conversion-Focused",
-      goal: "Elevate brand positioning with a high-contrast dark UI showcase, interactive ROI calculator, and frictionless demo booking flow to lift conversions by 30%.",
+      goal: "Elevate brand positioning with a high-contrast product showcase, interactive ROI calculator, and frictionless demo booking flow to lift conversions by 30%.",
     },
   },
-] as const;
-
-const CLIENT_AVATAR_TONES = [
-  "bg-indigo-500/15 text-indigo-300 border-indigo-500/30",
-  "bg-violet-500/15 text-violet-300 border-violet-500/30",
-  "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  "bg-sky-500/15 text-sky-300 border-sky-500/30",
 ] as const;
 
 function getClientInitial(clientName: string): string {
   const trimmed = clientName.trim();
   return trimmed ? trimmed.charAt(0).toUpperCase() : "B";
-}
-
-function getClientAvatarTone(clientName: string): string {
-  const code = clientName.trim().charCodeAt(0) || 0;
-  return CLIENT_AVATAR_TONES[code % CLIENT_AVATAR_TONES.length];
 }
 
 function formatHoursSaved(totalBriefs: number): string {
@@ -262,7 +255,9 @@ export default function BriefsWorkspace({
         const createdIds = new Set(created.map((item) => item.id));
         return [...created, ...prev.filter((item) => !createdIds.has(item.id))];
       });
-      setSampleFeedback(`Added ${created.length} sample SaaS & agency briefs`);
+      setSampleFeedback(
+        `Added ${created.length} sample briefs (Approved, In Review, and Draft)`
+      );
       router.refresh();
     } catch (err) {
       setActionError(
@@ -400,28 +395,24 @@ export default function BriefsWorkspace({
       value: String(counts.total),
       hint: "Active workspace briefs",
       icon: FileText,
-      iconWrap: "bg-indigo-500/15 text-accent-hover border-indigo-500/25",
     },
     {
-      label: "Approved Briefs",
+      label: "Approved",
       value: String(counts.approved),
       hint: "Signed off & ready",
       icon: CheckCircle2,
-      iconWrap: "bg-emerald-500/15 text-approved border-emerald-500/25",
     },
     {
       label: "In Review",
       value: String(counts.inReview),
       hint: "Awaiting sign-off",
       icon: Clock3,
-      iconWrap: "bg-amber-500/15 text-review border-amber-500/25",
     },
     {
       label: "Est. Hours Saved",
       value: formatHoursSaved(counts.total),
-      hint: "2.5 hrs saved per brief",
+      hint: "2.5 hrs per structured brief",
       icon: Timer,
-      iconWrap: "bg-violet-500/15 text-accent-violet border-violet-500/25",
     },
   ] as const;
 
@@ -434,79 +425,72 @@ export default function BriefsWorkspace({
 
   return (
     <div className="space-y-6">
-      {/* Workspace Hero Header */}
-      <section className="relative overflow-hidden rounded-2xl bg-[#0D111A]/90 border border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] p-5 sm:p-6">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_85%_at_10%_-15%,rgba(99,102,241,0.16),transparent_65%)]"
-        />
-
-        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2 min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
-                AI Brief Studio
-              </h2>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
-                <span className="relative flex h-2 w-2" aria-hidden="true">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-                </span>
-                Gemini AI Connected
-              </span>
-            </div>
-
-            <p className="max-w-2xl text-xs sm:text-sm leading-relaxed text-muted">
-              Turn rough client ideas into structured scopes, deliverables &amp;
-              timelines in seconds.
-            </p>
+      {/* Workspace Header */}
+      <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-[#E4E4E7] pb-5">
+        <div className="space-y-1.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#09090B]">
+              Client Briefs
+            </h1>
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-2 py-0.5 font-mono text-[11px] font-medium text-[#52525B]">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-emerald-600"
+                aria-hidden="true"
+              />
+              Gemini 3.5
+            </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={handleLoadSampleBriefs}
-              disabled={isLoadingSamples}
-              className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-2 text-xs sm:text-sm font-medium text-foreground/90 transition-colors hover:border-white/[0.16] hover:bg-white/[0.07] disabled:opacity-60 cursor-pointer whitespace-nowrap"
-            >
-              {isLoadingSamples ? (
-                <Loader2 className="h-4 w-4 animate-spin text-accent-hover" />
-              ) : (
-                <Layers className="h-4 w-4 text-accent-hover" />
-              )}
-              <span>
-                {isLoadingSamples ? "Loading Samples..." : "Load Sample Briefs"}
-              </span>
-            </button>
+          <p className="max-w-2xl text-xs sm:text-sm leading-relaxed text-[#52525B]">
+            Turn rough client ideas into structured scopes, deliverables, and
+            timelines.
+          </p>
+        </div>
 
-            <button
-              type="button"
-              onClick={() => openNewBriefModal()}
-              className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-accent to-accent-violet px-4 py-2 text-xs sm:text-sm font-medium text-white shadow-[0_0_24px_-4px_rgba(99,102,241,0.65)] ring-1 ring-white/15 transition-all hover:brightness-110 cursor-pointer whitespace-nowrap"
-            >
-              <Plus className="h-4 w-4" />
-              <span>New AI Brief</span>
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleLoadSampleBriefs}
+            disabled={isLoadingSamples}
+            className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-[#09090B] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#F4F4F5] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+          >
+            {isLoadingSamples ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#52525B]" />
+            ) : (
+              <Layers className="h-3.5 w-3.5 text-[#52525B]" strokeWidth={1.75} />
+            )}
+            <span>
+              {isLoadingSamples ? "Loading samples..." : "Load sample briefs"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openNewBriefModal()}
+            className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-md bg-[#18181B] px-3.5 py-2 text-xs sm:text-sm font-medium text-white shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-colors hover:bg-[#27272A] cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="h-4 w-4" strokeWidth={1.75} />
+            <span>New brief</span>
+          </button>
         </div>
       </section>
 
       {sampleFeedback ? (
         <div
           role="status"
-          className="flex items-center justify-between gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-200"
+          className="flex items-center justify-between gap-2.5 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800"
         >
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" strokeWidth={1.75} />
             <span>{sampleFeedback}</span>
           </div>
           <button
             type="button"
             onClick={() => setSampleFeedback(null)}
             aria-label="Dismiss sample notification"
-            className="text-emerald-300/70 hover:text-emerald-200 cursor-pointer"
+            className="text-emerald-700/70 hover:text-emerald-900 cursor-pointer"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-3.5 w-3.5" strokeWidth={1.75} />
           </button>
         </div>
       ) : null}
@@ -514,9 +498,9 @@ export default function BriefsWorkspace({
       {workspaceError ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200"
+          className="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700"
         >
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
+          <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" strokeWidth={1.75} />
           <span>{workspaceError}</span>
         </div>
       ) : null}
@@ -526,27 +510,25 @@ export default function BriefsWorkspace({
         aria-label="Workspace metrics"
         className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
       >
-        {metricCards.map(({ label, value, hint, icon: Icon, iconWrap }) => (
+        {metricCards.map(({ label, value, hint, icon: Icon }) => (
           <div
             key={label}
-            className="rounded-2xl bg-[#0D111A]/90 border border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] p-4 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4"
+            className="rounded-lg border border-[#E4E4E7] bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] flex flex-col justify-between gap-3 sm:gap-4"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] sm:text-xs font-medium text-muted truncate">
+              <span className="text-[11px] sm:text-xs font-medium text-[#52525B] truncate">
                 {label}
               </span>
-              <span
-                className={`flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border ${iconWrap}`}
-              >
-                <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-md border border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]">
+                <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={1.75} />
               </span>
             </div>
 
             <div className="space-y-1">
-              <p className="font-display text-xl sm:text-[1.75rem] font-semibold tracking-tight text-foreground tabular-nums">
+              <p className="font-display text-xl sm:text-[1.75rem] font-semibold tracking-tight text-[#09090B] tabular-nums">
                 {value}
               </p>
-              <p className="font-mono text-[10px] sm:text-[11px] text-subtle truncate">
+              <p className="font-mono text-[10px] sm:text-[11px] text-[#71717A] truncate">
                 {hint}
               </p>
             </div>
@@ -557,27 +539,27 @@ export default function BriefsWorkspace({
       {/* Brief Pipeline Breakdown Bar */}
       <section
         aria-label="Brief pipeline breakdown"
-        className="rounded-2xl bg-[#0D111A]/90 border border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] p-4 sm:p-5 space-y-3"
+        className="rounded-lg border border-[#E4E4E7] bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <h3 className="font-display text-xs sm:text-sm font-semibold text-foreground">
-              Brief Pipeline Breakdown
-            </h3>
-            <span className="rounded-full border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] text-muted">
+            <h2 className="font-display text-xs sm:text-sm font-semibold text-[#09090B]">
+              Brief Pipeline
+            </h2>
+            <span className="rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-2 py-0.5 font-mono text-[10px] text-[#52525B] tabular-nums">
               {counts.total} total
             </span>
           </div>
-          <span className="font-mono text-[11px] text-muted">
+          <span className="font-mono text-[11px] text-[#52525B] tabular-nums">
             {counts.total > 0
-              ? `${pipeline.approvedPct}% execution-ready`
+              ? `${pipeline.approvedPct}% approved`
               : "No active briefs yet"}
           </span>
         </div>
 
         {/* Segmented Progress Bar */}
         <div
-          className="flex h-2.5 w-full overflow-hidden rounded-full border border-white/[0.06] bg-white/[0.04] p-0.5 gap-0.5"
+          className="flex h-2 w-full overflow-hidden rounded-full border border-[#E4E4E7] bg-[#F4F4F5] gap-0.5 p-0.5"
           role="img"
           aria-label={`Pipeline breakdown: ${counts.draft} Draft, ${counts.inReview} In Review, ${counts.approved} Approved`}
         >
@@ -586,7 +568,7 @@ export default function BriefsWorkspace({
               {counts.draft > 0 ? (
                 <div
                   style={{ width: `${(counts.draft / counts.total) * 100}%` }}
-                  className="h-full rounded-full bg-slate-400 transition-all duration-300"
+                  className="h-full rounded-full bg-zinc-400 transition-all duration-300"
                 />
               ) : null}
               {counts.inReview > 0 ? (
@@ -594,7 +576,7 @@ export default function BriefsWorkspace({
                   style={{
                     width: `${(counts.inReview / counts.total) * 100}%`,
                   }}
-                  className="h-full rounded-full bg-amber-400 transition-all duration-300"
+                  className="h-full rounded-full bg-amber-500 transition-all duration-300"
                 />
               ) : null}
               {counts.approved > 0 ? (
@@ -602,12 +584,12 @@ export default function BriefsWorkspace({
                   style={{
                     width: `${(counts.approved / counts.total) * 100}%`,
                   }}
-                  className="h-full rounded-full bg-emerald-400 transition-all duration-300"
+                  className="h-full rounded-full bg-emerald-600 transition-all duration-300"
                 />
               ) : null}
             </>
           ) : (
-            <div className="h-full w-full rounded-full bg-white/[0.04]" />
+            <div className="h-full w-full rounded-full bg-zinc-200/70" />
           )}
         </div>
 
@@ -619,22 +601,22 @@ export default function BriefsWorkspace({
                 status: "Draft",
                 count: counts.draft,
                 pct: pipeline.draftPct,
-                dot: "bg-slate-400",
-                text: "text-slate-300",
+                dot: "bg-zinc-500",
+                text: "text-[#09090B]",
               },
               {
                 status: "In Review",
                 count: counts.inReview,
                 pct: pipeline.reviewPct,
-                dot: "bg-amber-400",
-                text: "text-amber-300",
+                dot: "bg-amber-500",
+                text: "text-[#09090B]",
               },
               {
                 status: "Approved",
                 count: counts.approved,
                 pct: pipeline.approvedPct,
-                dot: "bg-emerald-400",
-                text: "text-emerald-300",
+                dot: "bg-emerald-600",
+                text: "text-[#09090B]",
               },
             ] as const
           ).map((item) => {
@@ -646,10 +628,10 @@ export default function BriefsWorkspace({
                 onClick={() =>
                   setStatusFilter(isSelected ? "All" : item.status)
                 }
-                className={`inline-flex items-center gap-2 rounded-lg px-2 py-1 -ml-2 transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-2 rounded-md px-2 py-1 -ml-2 transition-colors cursor-pointer ${
                   isSelected
-                    ? "bg-white/[0.07] text-foreground"
-                    : "hover:bg-white/[0.04]"
+                    ? "bg-[#F4F4F5] text-[#09090B]"
+                    : "hover:bg-[#FAFAFA]"
                 }`}
               >
                 <span
@@ -659,7 +641,7 @@ export default function BriefsWorkspace({
                 <span className={`font-medium ${item.text}`}>
                   {item.status}
                 </span>
-                <span className="font-mono text-[11px] text-subtle">
+                <span className="font-mono text-[11px] text-[#71717A] tabular-nums">
                   {item.count} ({item.pct}%)
                 </span>
               </button>
@@ -668,47 +650,57 @@ export default function BriefsWorkspace({
         </div>
       </section>
 
-      {/* Briefs Workspace Card */}
-      <section className="rounded-2xl bg-[#0D111A]/90 border border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] overflow-hidden">
-        {/* Quick-Start Template Pills */}
-        <div className="flex flex-col gap-2.5 border-b border-white/[0.08] bg-white/[0.015] px-4 py-3 sm:px-5 sm:flex-row sm:items-center sm:justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-subtle shrink-0">
-            Quick-Start Templates
+      {/* Briefs Data Card */}
+      <section className="rounded-lg border border-[#E4E4E7] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden">
+        {/* Subtle Template Bar */}
+        <div className="flex flex-col gap-2.5 border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3 sm:px-5 sm:flex-row sm:items-center sm:justify-between">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A] shrink-0">
+            Templates
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            {QUICK_START_TEMPLATES.map((template) => (
-              <button
-                key={template.id}
-                type="button"
-                onClick={() => openNewBriefModal(template.prefill)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1 text-xs font-medium text-foreground/90 transition-all hover:border-indigo-400/40 hover:bg-indigo-500/15 hover:text-indigo-200 cursor-pointer"
-              >
-                <span>{template.label}</span>
-              </button>
-            ))}
+            {QUICK_START_TEMPLATES.map((template) => {
+              const Icon = template.icon;
+              return (
+                <button
+                  key={template.id}
+                  type="button"
+                  onClick={() => openNewBriefModal(template.prefill)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-[#09090B] transition-colors hover:border-[#D4D4D8] hover:bg-[#F4F4F5] cursor-pointer"
+                >
+                  <Icon
+                    className="h-3.5 w-3.5 text-[#52525B]"
+                    strokeWidth={1.75}
+                  />
+                  <span>{template.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* Toolbar: Search + Status Filter Pills */}
-        <div className="flex flex-col gap-3 border-b border-white/[0.08] p-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-[#E4E4E7] p-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]"
+              strokeWidth={1.75}
+            />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search briefs by title, client, or category..."
               aria-label="Search briefs by title, client, or category"
-              className="w-full rounded-xl border border-white/[0.08] bg-input pl-9 pr-8 py-2 text-xs sm:text-sm text-foreground placeholder:text-subtle transition-colors focus:border-accent focus-visible:outline-none"
+              className="w-full rounded-md border border-[#E4E4E7] bg-white pl-9 pr-8 py-1.5 text-xs sm:text-sm text-[#09090B] placeholder:text-[#71717A] transition-colors focus:border-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/20"
             />
             {searchQuery ? (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-subtle hover:text-foreground cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#71717A] hover:text-[#09090B] cursor-pointer"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" strokeWidth={1.75} />
               </button>
             ) : null}
           </div>
@@ -727,16 +719,16 @@ export default function BriefsWorkspace({
                   key={pill}
                   type="button"
                   onClick={() => setStatusFilter(pill)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     isActive
-                      ? "border-accent/45 bg-accent/15 text-foreground"
-                      : "border-white/[0.08] bg-input text-muted hover:border-border-strong hover:text-foreground"
+                      ? "border-[#18181B] bg-[#18181B] text-white"
+                      : "border-[#E4E4E7] bg-white text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B]"
                   }`}
                 >
                   <span>{pill}</span>
                   <span
-                    className={`font-mono text-[10px] ${
-                      isActive ? "text-accent-hover" : "text-subtle"
+                    className={`font-mono text-[10px] tabular-nums ${
+                      isActive ? "text-zinc-300" : "text-[#71717A]"
                     }`}
                   >
                     {pillCount}
@@ -750,18 +742,18 @@ export default function BriefsWorkspace({
         {/* Empty State vs Data Views */}
         {briefs.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center space-y-5">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/20 to-accent-violet/20 text-accent-hover shadow-lg shadow-accent/10">
-              <Sparkles className="h-5 w-5" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#E4E4E7] bg-[#F4F4F5] text-[#18181B]">
+              <FileText className="h-5 w-5" strokeWidth={1.75} />
             </div>
 
             <div className="space-y-1.5 max-w-md">
-              <h2 className="font-display text-base sm:text-lg font-semibold text-foreground">
-                No briefs yet — generate your first AI project brief in seconds
-              </h2>
-              <p className="text-xs sm:text-sm text-muted">
+              <h3 className="font-display text-base sm:text-lg font-semibold text-[#09090B]">
+                No client briefs yet
+              </h3>
+              <p className="text-xs sm:text-sm text-[#52525B]">
                 Turn raw client notes into a structured executive summary,
                 deliverables list, and timeline — or load sample briefs to
-                explore the studio right away.
+                explore the workspace.
               </p>
             </div>
 
@@ -770,32 +762,32 @@ export default function BriefsWorkspace({
                 type="button"
                 onClick={handleLoadSampleBriefs}
                 disabled={isLoadingSamples}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-xs sm:text-sm font-medium text-foreground hover:bg-white/[0.07] transition-colors disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-4 py-2 text-xs sm:text-sm font-medium text-[#09090B] hover:bg-[#F4F4F5] transition-colors disabled:opacity-60 cursor-pointer"
               >
                 {isLoadingSamples ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-accent-hover" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[#52525B]" />
                 ) : (
-                  <Layers className="h-4 w-4 text-accent-hover" />
+                  <Layers className="h-4 w-4 text-[#52525B]" strokeWidth={1.75} />
                 )}
-                <span>Load Sample Briefs</span>
+                <span>Load sample briefs</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => openNewBriefModal()}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-accent to-accent-violet px-4 py-2.5 text-xs sm:text-sm font-medium text-white shadow-[0_0_24px_-4px_rgba(99,102,241,0.6)] transition-all hover:brightness-110 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#18181B] px-4 py-2 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-[#27272A] cursor-pointer"
               >
-                <Plus className="h-4 w-4" />
-                <span>New AI Brief</span>
+                <Plus className="h-4 w-4" strokeWidth={1.75} />
+                <span>New brief</span>
               </button>
             </div>
           </div>
         ) : filteredBriefs.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-14 text-center space-y-3">
-            <p className="font-display text-sm font-semibold text-foreground">
+            <p className="font-display text-sm font-semibold text-[#09090B]">
               No briefs match your current filters
             </p>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-[#52525B]">
               Try adjusting your search query or switching the status filter.
             </p>
             <button
@@ -804,7 +796,7 @@ export default function BriefsWorkspace({
                 setSearchQuery("");
                 setStatusFilter("All");
               }}
-              className="mt-1 rounded-xl border border-white/[0.08] bg-input px-3.5 py-1.5 text-xs font-medium text-foreground hover:border-border-strong transition-colors cursor-pointer"
+              className="mt-1 rounded-md border border-[#E4E4E7] bg-white px-3.5 py-1.5 text-xs font-medium text-[#09090B] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
             >
               Clear filters
             </button>
@@ -815,7 +807,7 @@ export default function BriefsWorkspace({
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-white/[0.08] bg-white/[0.02] font-mono text-[11px] uppercase tracking-wider text-subtle">
+                  <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA] font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
                     <th className="py-3 pl-5 pr-3 font-medium">
                       Project Title &amp; Client
                     </th>
@@ -829,31 +821,30 @@ export default function BriefsWorkspace({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.06] text-sm">
+                <tbody className="divide-y divide-[#F4F4F5] text-sm">
                   {filteredBriefs.map((brief) => {
                     const isRowDeleting = deletingRowId === brief.id;
                     const clientInitial = getClientInitial(brief.client_name);
-                    const avatarTone = getClientAvatarTone(brief.client_name);
 
                     return (
                       <tr
                         key={brief.id}
                         onClick={() => setSelectedBriefId(brief.id)}
-                        className="group transition-colors hover:bg-white/[0.03] cursor-pointer"
+                        className="group transition-colors hover:bg-[#FAFAFA] cursor-pointer"
                       >
                         <td className="py-3.5 pl-5 pr-3">
                           <div className="flex items-center gap-3 min-w-[210px]">
                             <span
                               aria-hidden="true"
-                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border font-display text-xs font-semibold ${avatarTone}`}
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#E4E4E7] bg-[#F4F4F5] font-display text-xs font-semibold text-[#09090B]"
                             >
                               {clientInitial}
                             </span>
                             <div className="min-w-0 space-y-0.5">
-                              <p className="truncate font-medium text-foreground group-hover:text-accent-hover transition-colors">
+                              <p className="truncate font-medium text-[#09090B] group-hover:text-[#2563EB] transition-colors">
                                 {brief.title}
                               </p>
-                              <p className="truncate text-xs text-muted">
+                              <p className="truncate text-xs text-[#52525B]">
                                 {brief.client_name}
                               </p>
                             </div>
@@ -861,14 +852,17 @@ export default function BriefsWorkspace({
                         </td>
 
                         <td className="px-3 py-3.5 whitespace-nowrap">
-                          <span className="inline-flex items-center rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 font-mono text-[11px] text-slate-300">
+                          <span className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2 py-0.5 font-mono text-[11px] text-[#52525B]">
                             {brief.category}
                           </span>
                         </td>
 
                         <td className="px-3 py-3.5 whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted">
-                            <ListChecks className="h-3.5 w-3.5 text-subtle" />
+                          <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#52525B] tabular-nums">
+                            <ListChecks
+                              className="h-3.5 w-3.5 text-[#71717A]"
+                              strokeWidth={1.75}
+                            />
                             <span>
                               {formatDeliverablesCount(
                                 brief.deliverables.length
@@ -877,7 +871,7 @@ export default function BriefsWorkspace({
                           </span>
                         </td>
 
-                        <td className="px-3 py-3.5 whitespace-nowrap font-mono text-xs text-muted">
+                        <td className="px-3 py-3.5 whitespace-nowrap font-mono text-xs text-[#52525B] tabular-nums">
                           {brief.timeline}
                         </td>
 
@@ -885,7 +879,7 @@ export default function BriefsWorkspace({
                           <StatusBadge status={brief.status} />
                         </td>
 
-                        <td className="px-3 py-3.5 whitespace-nowrap font-mono text-xs text-subtle">
+                        <td className="px-3 py-3.5 whitespace-nowrap font-mono text-xs text-[#71717A] tabular-nums">
                           {formatBriefDate(brief.created_at)}
                         </td>
 
@@ -898,9 +892,12 @@ export default function BriefsWorkspace({
                               type="button"
                               onClick={() => setSelectedBriefId(brief.id)}
                               aria-label={`View ${brief.title}`}
-                              className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-xs font-medium text-muted hover:border-white/[0.16] hover:bg-white/[0.07] hover:text-foreground transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-[#09090B] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
                             >
-                              <Eye className="h-3.5 w-3.5" />
+                              <Eye
+                                className="h-3.5 w-3.5 text-[#52525B]"
+                                strokeWidth={1.75}
+                              />
                               <span>View</span>
                             </button>
 
@@ -909,12 +906,12 @@ export default function BriefsWorkspace({
                               disabled={isRowDeleting}
                               onClick={() => handleDeleteBrief(brief.id)}
                               aria-label={`Delete ${brief.title}`}
-                              className="inline-flex items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] p-1.5 text-subtle hover:border-rose-500/35 hover:bg-rose-500/10 hover:text-rose-300 transition-colors disabled:opacity-50 cursor-pointer"
+                              className="inline-flex items-center justify-center rounded-md border border-[#E4E4E7] bg-white p-1.5 text-[#71717A] hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 transition-colors disabled:opacity-50 cursor-pointer"
                             >
                               {isRowDeleting ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                               ) : (
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                               )}
                             </button>
                           </div>
@@ -927,31 +924,30 @@ export default function BriefsWorkspace({
             </div>
 
             {/* Native Mobile Card List */}
-            <div className="md:hidden divide-y divide-white/[0.06]">
+            <div className="md:hidden divide-y divide-[#F4F4F5]">
               {filteredBriefs.map((brief) => {
                 const isRowDeleting = deletingRowId === brief.id;
                 const clientInitial = getClientInitial(brief.client_name);
-                const avatarTone = getClientAvatarTone(brief.client_name);
 
                 return (
                   <article
                     key={brief.id}
                     onClick={() => setSelectedBriefId(brief.id)}
-                    className="p-4 space-y-3 transition-colors active:bg-white/[0.03] cursor-pointer"
+                    className="p-4 space-y-3 bg-white transition-colors active:bg-[#FAFAFA] cursor-pointer"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-2.5 min-w-0 flex-1">
                         <span
                           aria-hidden="true"
-                          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border font-display text-xs font-semibold ${avatarTone}`}
+                          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#E4E4E7] bg-[#F4F4F5] font-display text-xs font-semibold text-[#09090B]"
                         >
                           {clientInitial}
                         </span>
                         <div className="min-w-0 flex-1 space-y-0.5">
-                          <h3 className="text-sm font-medium text-foreground leading-snug break-words">
+                          <h3 className="text-sm font-medium text-[#09090B] leading-snug break-words">
                             {brief.title}
                           </h3>
-                          <p className="truncate text-xs text-muted">
+                          <p className="truncate text-xs text-[#52525B]">
                             {brief.client_name}
                           </p>
                         </div>
@@ -963,18 +959,18 @@ export default function BriefsWorkspace({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 font-mono text-[11px] text-slate-300">
+                      <span className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2 py-0.5 font-mono text-[11px] text-[#52525B]">
                         {brief.category}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-md border border-white/[0.08] bg-white/[0.02] px-2 py-0.5 font-mono text-[11px] text-muted">
-                        <Clock3 className="h-3 w-3 text-subtle" />
+                      <span className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[11px] text-[#52525B] tabular-nums">
+                        <Clock3 className="h-3 w-3 text-[#71717A]" strokeWidth={1.75} />
                         {brief.timeline}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-md border border-white/[0.08] bg-white/[0.02] px-2 py-0.5 font-mono text-[11px] text-muted">
-                        <ListChecks className="h-3 w-3 text-subtle" />
+                      <span className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[11px] text-[#52525B] tabular-nums">
+                        <ListChecks className="h-3 w-3 text-[#71717A]" strokeWidth={1.75} />
                         {formatDeliverablesCount(brief.deliverables.length)}
                       </span>
-                      <span className="ml-auto font-mono text-[10px] text-subtle">
+                      <span className="ml-auto font-mono text-[10px] text-[#71717A] tabular-nums">
                         {formatBriefDate(brief.created_at)}
                       </span>
                     </div>
@@ -986,10 +982,10 @@ export default function BriefsWorkspace({
                       <button
                         type="button"
                         onClick={() => setSelectedBriefId(brief.id)}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs font-medium text-foreground hover:border-white/[0.16] hover:bg-white/[0.07] transition-colors cursor-pointer"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#09090B] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
                       >
-                        <Eye className="h-3.5 w-3.5 text-accent-hover" />
-                        <span>View Brief</span>
+                        <Eye className="h-3.5 w-3.5 text-[#52525B]" strokeWidth={1.75} />
+                        <span>View brief</span>
                       </button>
 
                       <button
@@ -997,12 +993,12 @@ export default function BriefsWorkspace({
                         disabled={isRowDeleting}
                         onClick={() => handleDeleteBrief(brief.id)}
                         aria-label={`Delete ${brief.title}`}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs font-medium text-muted hover:border-rose-500/35 hover:bg-rose-500/10 hover:text-rose-300 transition-colors disabled:opacity-50 cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#52525B] hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 transition-colors disabled:opacity-50 cursor-pointer"
                       >
                         {isRowDeleting ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                         )}
                         <span>Delete</span>
                       </button>

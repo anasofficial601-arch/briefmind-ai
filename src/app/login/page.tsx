@@ -12,14 +12,14 @@ import {
   Clock3,
   Eye,
   EyeOff,
+  FileText,
   Layers,
   Loader2,
   Lock,
   Mail,
-  Sparkles,
   User,
-  Zap,
 } from "lucide-react";
+import BrandMark from "@/components/BrandMark";
 import { createClient } from "@/lib/supabase/client";
 
 type AuthMode = "signin" | "signup";
@@ -32,8 +32,8 @@ const BRIEF_PREVIEW_DELIVERABLES = [
 
 const WORKSPACE_HIGHLIGHTS = [
   {
-    icon: Zap,
-    label: "10-second AI structuring",
+    icon: FileText,
+    label: "10-second brief structuring",
   },
   {
     icon: Layers,
@@ -42,7 +42,7 @@ const WORKSPACE_HIGHLIGHTS = [
 ] as const;
 
 const INPUT_BASE_CLASS =
-  "w-full rounded-xl border border-border bg-input pl-9 py-2.5 text-sm text-foreground placeholder:text-subtle transition-colors focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:opacity-60";
+  "w-full rounded-md border border-[#E4E4E7] bg-white pl-9 py-2 text-sm text-[#09090B] placeholder:text-[#71717A] transition-colors focus:border-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/20 disabled:opacity-60";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -144,201 +144,162 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen w-full bg-canvas text-foreground overflow-hidden">
-      {/* Left ambient showcase panel (hidden on mobile) */}
-      <section className="relative hidden lg:flex lg:w-[52%] flex-col justify-between border-r border-border bg-canvas p-10 xl:p-14 overflow-hidden">
-        {/* Ambient radial glow + subtle precision grid */}
+    <div className="flex min-h-screen w-full bg-white text-[#09090B]">
+      {/* Left editorial showcase panel */}
+      <section className="relative hidden lg:flex lg:w-[52%] flex-col justify-between border-r border-[#E4E4E7] bg-[#F4F4F5] p-10 xl:p-14 overflow-hidden">
+        {/* Subtle grid pattern */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_18%_12%,rgba(99,102,241,0.22),transparent_65%),radial-gradient(ellipse_60%_50%_at_85%_85%,rgba(139,92,246,0.18),transparent_60%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[length:44px_44px] [mask-image:radial-gradient(ellipse_85%_85%_at_50%_45%,#000_55%,transparent_100%)]"
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(24,24,27,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(24,24,27,0.045)_1px,transparent_1px)] bg-[length:36px_36px]"
         />
 
         {/* Brand logo */}
         <div className="relative z-10 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent-violet text-white shadow-lg shadow-accent/25 ring-1 ring-white/15">
-              <Sparkles className="h-4.5 w-4.5" />
-            </div>
-            <div className="flex items-center gap-2.5">
-              <span className="font-display text-lg font-semibold tracking-tight text-foreground">
+          <div className="flex items-center gap-2.5">
+            <BrandMark className="h-8 w-8" />
+            <div className="flex items-center gap-2">
+              <span className="font-display text-base font-semibold tracking-tight text-[#09090B]">
                 BriefMind AI
               </span>
-              <span className="rounded-md border border-border bg-surface/80 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
+              <span className="rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
                 Workspace
               </span>
             </div>
           </div>
         </div>
 
-        {/* Hero tagline + floating preview card */}
+        {/* Hero tagline + crisp brief preview card */}
         <div className="relative z-10 my-auto py-10 space-y-8 max-w-xl">
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/80 px-3 py-1 text-xs font-medium text-muted backdrop-blur-sm">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_8px_rgba(99,102,241,0.9)]" />
-              <span>AI Creative &amp; Project Brief Engine</span>
+          <div className="space-y-3.5">
+            <div className="inline-flex items-center gap-2 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-[#52525B] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+              <span>Structured Client Brief Workspace</span>
             </div>
 
-            <h1 className="font-display text-3xl xl:text-[2.35rem] font-semibold leading-[1.15] tracking-tight text-foreground">
-              Turn rough client ideas into structured project briefs in 10
-              seconds
+            <h1 className="font-display text-3xl xl:text-[2.35rem] font-semibold leading-[1.14] tracking-tight text-[#09090B]">
+              Turn rough client ideas into structured project briefs in seconds
             </h1>
 
-            <p className="text-sm xl:text-[15px] leading-relaxed text-muted max-w-lg">
-              Transform scattered Slack threads, discovery notes, and voice
-              dumps into crisp, review-ready creative briefs with clear scope,
+            <p className="text-sm xl:text-[15px] leading-relaxed text-[#52525B] max-w-lg">
+              Transform scattered Slack threads, discovery notes, and call
+              summaries into review-ready project briefs with clear scope,
               deliverables, and approval workflows.
             </p>
           </div>
 
-          {/* Floating generated brief preview card */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: "easeOut" }}
-            className="relative"
-          >
-            <div
-              aria-hidden="true"
-              className="absolute -inset-px rounded-2xl bg-gradient-to-b from-accent/35 via-accent-violet/15 to-transparent blur-[1px]"
-            />
-            <motion.div
-              animate={{ y: [0, -5, 0] }}
-              transition={{
-                duration: 6,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              className="relative surface-card rounded-2xl p-5 space-y-4 backdrop-blur-md"
-            >
-              {/* Card top row */}
-              <div className="flex items-start justify-between gap-4 border-b border-border pb-3.5">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] text-accent-hover">
-                      BRF-042
-                    </span>
-                    <span className="text-subtle text-xs">·</span>
-                    <span className="font-mono text-[11px] text-muted">
-                      Acme Studio
-                    </span>
-                  </div>
-                  <h2 className="font-display text-base font-semibold text-foreground">
-                    Q3 Brand Refresh &amp; Web Launch
-                  </h2>
+          {/* Crisp white brief preview card */}
+          <div className="rounded-lg border border-[#E4E4E7] bg-white p-5 space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_8px_24px_-12px_rgba(0,0,0,0.08)]">
+            <div className="flex items-start justify-between gap-4 border-b border-[#E4E4E7] pb-3.5">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[11px] font-medium text-[#2563EB] tabular-nums">
+                    BRF-042
+                  </span>
+                  <span className="text-[#71717A] text-xs">·</span>
+                  <span className="font-mono text-[11px] text-[#52525B]">
+                    Acme Studio
+                  </span>
                 </div>
+                <h2 className="font-display text-base font-semibold text-[#09090B]">
+                  Q3 Brand Refresh &amp; Web Launch
+                </h2>
+              </div>
 
-                <span className="badge-approved inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium">
-                  <CheckCircle2 className="h-3 w-3" />
-                  Approved
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                Approved
+              </span>
+            </div>
+
+            <div className="space-y-1">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                Objective
+              </p>
+              <p className="text-xs leading-relaxed text-[#52525B]">
+                Reposition Acme Studio for enterprise design teams with a
+                high-converting launch site and unified visual language.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                Key Deliverables
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {BRIEF_PREVIEW_DELIVERABLES.map((item) => (
+                  <span
+                    key={item}
+                    className="rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1 text-[11px] text-[#09090B]"
+                  >
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-2.5 border-t border-[#E4E4E7] text-[11px] text-[#52525B]">
+              <div className="flex items-center gap-4">
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
+                  <span className="font-mono tabular-nums">4 wks</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock3 className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
+                  <span className="tabular-nums">Generated in 8.6s</span>
                 </span>
               </div>
 
-              {/* Objective */}
-              <div className="space-y-1.5">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-subtle">
-                  Objective
-                </p>
-                <p className="text-xs leading-relaxed text-muted">
-                  Reposition Acme Studio for enterprise design teams with a
-                  high-converting interactive launch site and unified visual
-                  language.
-                </p>
+              <div className="flex items-center -space-x-1.5">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white bg-[#F4F4F5] font-mono text-[10px] font-medium text-[#09090B]">
+                  AL
+                </span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white bg-[#E4E4E7] font-mono text-[10px] font-medium text-[#09090B]">
+                  MK
+                </span>
               </div>
-
-              {/* Deliverables */}
-              <div className="space-y-2">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-subtle">
-                  Key Deliverables
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {BRIEF_PREVIEW_DELIVERABLES.map((item) => (
-                    <span
-                      key={item}
-                      className="rounded-md border border-border bg-input px-2.5 py-1 text-[11px] text-foreground/90"
-                    >
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Meta footer */}
-              <div className="flex items-center justify-between pt-2 border-t border-border text-[11px] text-muted">
-                <div className="flex items-center gap-4">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5 text-subtle" />
-                    <span className="font-mono">4 wks</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Clock3 className="h-3.5 w-3.5 text-review" />
-                    <span>Generated in 8.6s</span>
-                  </span>
-                </div>
-
-                <div className="flex items-center -space-x-1.5">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full border border-surface bg-accent/25 font-mono text-[10px] font-medium text-indigo-200">
-                    AL
-                  </span>
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full border border-surface bg-accent-violet/25 font-mono text-[10px] font-medium text-violet-200">
-                    MK
-                  </span>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         </div>
 
         {/* Bottom capability bar */}
-        <div className="relative z-10 flex items-center justify-between border-t border-border pt-5 text-xs text-muted">
+        <div className="relative z-10 flex items-center justify-between border-t border-[#E4E4E7] pt-5 text-xs text-[#52525B]">
           <div className="flex items-center gap-5">
             {WORKSPACE_HIGHLIGHTS.map(({ icon: Icon, label }) => (
               <span key={label} className="inline-flex items-center gap-1.5">
-                <Icon className="h-3.5 w-3.5 text-accent-hover" />
+                <Icon className="h-3.5 w-3.5 text-[#52525B]" strokeWidth={1.75} />
                 {label}
               </span>
             ))}
           </div>
-          <span className="font-mono text-[11px] text-subtle">
-            SOC2-ready · Supabase RLS
+          <span className="font-mono text-[11px] text-[#71717A]">
+            Row-level isolated · Supabase RLS
           </span>
         </div>
       </section>
 
       {/* Right auth panel */}
-      <main className="relative flex flex-1 flex-col items-center justify-center p-6 sm:p-10">
-        {/* Subtle mobile ambient top glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_70%_50%_at_50%_-10%,rgba(99,102,241,0.16),transparent)] lg:hidden"
-        />
-
-        <div className="relative z-10 w-full max-w-[420px] space-y-6">
+      <main className="relative flex flex-1 flex-col items-center justify-center bg-white p-5 sm:p-10">
+        <div className="w-full max-w-[400px] space-y-6">
           {/* Mobile brand header */}
           <div className="flex lg:hidden items-center justify-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-accent to-accent-violet text-white shadow-md shadow-accent/25">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <span className="font-display text-lg font-semibold tracking-tight text-foreground">
+            <BrandMark className="h-7 w-7" />
+            <span className="font-display text-base font-semibold tracking-tight text-[#09090B]">
               BriefMind AI
             </span>
           </div>
 
-          <div className="surface-card rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="rounded-lg border border-[#E4E4E7] bg-white p-6 sm:p-8 space-y-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
             {/* Heading */}
-            <div className="space-y-1.5">
-              <h2 className="font-display text-xl font-semibold tracking-tight text-foreground">
+            <div className="space-y-1">
+              <h2 className="font-display text-xl font-semibold tracking-tight text-[#09090B]">
                 {mode === "signin"
-                  ? "Welcome back"
+                  ? "Sign in to BriefMind"
                   : "Create your workspace"}
               </h2>
-              <p className="text-xs sm:text-sm text-muted">
+              <p className="text-xs sm:text-sm text-[#52525B]">
                 {mode === "signin"
-                  ? "Sign in to access your team briefs and AI workspace."
-                  : "Set up your BriefMind AI account in seconds."}
+                  ? "Access your team briefs and approval pipeline."
+                  : "Set up your BriefMind AI workspace in seconds."}
               </p>
             </div>
 
@@ -346,7 +307,7 @@ export default function LoginPage() {
             <div
               role="tablist"
               aria-label="Authentication mode"
-              className="grid grid-cols-2 rounded-xl border border-border bg-input p-1"
+              className="grid grid-cols-2 rounded-md border border-[#E4E4E7] bg-[#F4F4F5] p-1"
             >
               {(
                 [
@@ -362,10 +323,10 @@ export default function LoginPage() {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => switchMode(tab.id)}
-                    className={`relative rounded-lg px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`relative rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                       isActive
-                        ? "text-foreground"
-                        : "text-muted hover:text-foreground"
+                        ? "text-[#09090B]"
+                        : "text-[#52525B] hover:text-[#09090B]"
                     }`}
                   >
                     {isActive ? (
@@ -376,7 +337,7 @@ export default function LoginPage() {
                           stiffness: 420,
                           damping: 34,
                         }}
-                        className="absolute inset-0 rounded-lg bg-surface-active border border-border shadow-sm"
+                        className="absolute inset-0 rounded-[5px] bg-white border border-[#E4E4E7] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                       />
                     ) : null}
                     <span className="relative z-10">{tab.label}</span>
@@ -390,9 +351,9 @@ export default function LoginPage() {
               <div
                 role="alert"
                 aria-live="polite"
-                className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
+                className="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700"
               >
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" strokeWidth={1.75} />
                 <span className="leading-relaxed">{errorMessage}</span>
               </div>
             ) : null}
@@ -401,9 +362,9 @@ export default function LoginPage() {
               <div
                 role="status"
                 aria-live="polite"
-                className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200"
+                className="flex items-start gap-2.5 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-700"
               >
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-approved mt-0.5" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" strokeWidth={1.75} />
                 <span className="leading-relaxed">{noticeMessage}</span>
               </div>
             ) : null}
@@ -417,21 +378,21 @@ export default function LoginPage() {
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.2, ease: "easeOut" }}
+                    transition={{ duration: 0.18, ease: "easeOut" }}
                     className="space-y-4 overflow-hidden px-0.5 -mx-0.5 py-0.5 -my-0.5"
                   >
                     <div className="space-y-1.5">
                       <label
                         htmlFor="full-name"
-                        className="flex items-center justify-between text-xs font-medium text-foreground/90"
+                        className="flex items-center justify-between text-xs font-medium text-[#09090B]"
                       >
                         <span>Full Name</span>
-                        <span className="font-mono text-[10px] text-subtle">
+                        <span className="font-mono text-[10px] text-[#71717A]">
                           Optional
                         </span>
                       </label>
                       <div className="relative">
-                        <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
+                        <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" strokeWidth={1.75} />
                         <input
                           id="full-name"
                           name="fullName"
@@ -449,15 +410,15 @@ export default function LoginPage() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="workspace-name"
-                        className="flex items-center justify-between text-xs font-medium text-foreground/90"
+                        className="flex items-center justify-between text-xs font-medium text-[#09090B]"
                       >
                         <span>Workspace Name</span>
-                        <span className="font-mono text-[10px] text-subtle">
+                        <span className="font-mono text-[10px] text-[#71717A]">
                           Optional
                         </span>
                       </label>
                       <div className="relative">
-                        <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
+                        <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" strokeWidth={1.75} />
                         <input
                           id="workspace-name"
                           name="workspaceName"
@@ -478,12 +439,12 @@ export default function LoginPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="email"
-                  className="block text-xs font-medium text-foreground/90"
+                  className="block text-xs font-medium text-[#09090B]"
                 >
                   Work Email
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
+                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" strokeWidth={1.75} />
                   <input
                     id="email"
                     name="email"
@@ -502,12 +463,12 @@ export default function LoginPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="password"
-                  className="block text-xs font-medium text-foreground/90"
+                  className="block text-xs font-medium text-[#09090B]"
                 >
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" strokeWidth={1.75} />
                   <input
                     id="password"
                     name="password"
@@ -530,12 +491,12 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-subtle hover:text-foreground transition-colors cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#71717A] hover:text-[#09090B] transition-colors cursor-pointer"
                   >
                     {showPassword ? (
-                      <EyeOff className="h-4 w-4" />
+                      <EyeOff className="h-4 w-4" strokeWidth={1.75} />
                     ) : (
-                      <Eye className="h-4 w-4" />
+                      <Eye className="h-4 w-4" strokeWidth={1.75} />
                     )}
                   </button>
                 </div>
@@ -544,7 +505,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="group relative flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-accent to-accent-violet px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-accent/25 transition-all hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-65 cursor-pointer"
+                className="group relative flex w-full items-center justify-center gap-2 rounded-md bg-[#18181B] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#27272A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] disabled:cursor-not-allowed disabled:opacity-65 cursor-pointer"
               >
                 {isLoading ? (
                   <>
@@ -560,22 +521,22 @@ export default function LoginPage() {
                     <span>
                       {mode === "signin" ? "Sign In" : "Create Account"}
                     </span>
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
                   </>
                 )}
               </button>
             </form>
 
             {/* Helper note */}
-            <div className="border-t border-border pt-4 text-center">
-              <p className="text-xs text-muted">
-                Sign in with Demo Account?{" "}
+            <div className="border-t border-[#E4E4E7] pt-4 text-center">
+              <p className="text-xs text-[#52525B]">
+                Need a workspace?{" "}
                 <button
                   type="button"
-                  onClick={() => switchMode("signup")}
-                  className="font-medium text-accent-hover hover:text-indigo-300 underline decoration-accent/40 underline-offset-4 transition-colors cursor-pointer"
+                  onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}
+                  className="font-medium text-[#2563EB] hover:text-[#1D4ED8] underline decoration-[#2563EB]/30 underline-offset-4 transition-colors cursor-pointer"
                 >
-                  Create your own in 3 seconds
+                  {mode === "signin" ? "Create an account" : "Sign in instead"}
                 </button>
               </p>
             </div>

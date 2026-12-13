@@ -1,49 +1,50 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Core Surfaces */
-  --bg-canvas: #07090f;
-  --bg-surface: #0e121b;
-  --bg-surface-hover: #141926;
-  --bg-surface-active: #1a2030;
-  --bg-input: #0a0d15;
+  /* Core Surfaces — Crisp Neutral Daylight */
+  --bg-canvas: #fafafa;
+  --bg-sidebar: #f4f4f5;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f4f4f5;
+  --bg-surface-active: #ffffff;
+  --bg-input: #ffffff;
 
   /* Borders & Hairlines */
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --border-focus: rgba(99, 102, 241, 0.55);
+  --border-subtle: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --border-focus: #2563eb;
 
   /* Typography */
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-primary: #09090b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
 
   /* Brand Accents */
-  --accent-indigo: #6366f1;
-  --accent-indigo-hover: #818cf8;
-  --accent-violet: #8b5cf6;
-  --accent-glow: rgba(99, 102, 241, 0.16);
+  --accent-primary: #18181b;
+  --accent-primary-hover: #27272a;
+  --accent-blue: #2563eb;
 
   /* Brief Workflow Status Palette */
-  --status-approved: #10b981;
-  --status-approved-bg: rgba(16, 185, 129, 0.12);
-  --status-approved-border: rgba(16, 185, 129, 0.28);
+  --status-approved: #047857;
+  --status-approved-bg: #ecfdf5;
+  --status-approved-border: #a7f3d0;
 
-  --status-review: #f59e0b;
-  --status-review-bg: rgba(245, 158, 11, 0.12);
-  --status-review-border: rgba(245, 158, 11, 0.28);
+  --status-review: #b45309;
+  --status-review-bg: #fffbeb;
+  --status-review-border: #fde68a;
 
-  --status-draft: #94a3b8;
-  --status-draft-bg: rgba(148, 163, 184, 0.12);
-  --status-draft-border: rgba(148, 163, 184, 0.24);
+  --status-draft: #3f3f46;
+  --status-draft-bg: #f4f4f5;
+  --status-draft-border: #e4e4e7;
 }
 
 @theme inline {
   --color-background: var(--bg-canvas);
   --color-foreground: var(--text-primary);
   --color-canvas: var(--bg-canvas);
+  --color-sidebar: var(--bg-sidebar);
   --color-surface: var(--bg-surface);
   --color-surface-hover: var(--bg-surface-hover);
   --color-surface-active: var(--bg-surface-active);
@@ -52,9 +53,10 @@
   --color-border-strong: var(--border-strong);
   --color-muted: var(--text-secondary);
   --color-subtle: var(--text-muted);
-  --color-accent: var(--accent-indigo);
-  --color-accent-hover: var(--accent-indigo-hover);
-  --color-accent-violet: var(--accent-violet);
+  --color-accent: var(--accent-blue);
+  --color-accent-hover: #1d4ed8;
+  --color-primary: var(--accent-primary);
+  --color-primary-hover: var(--accent-primary-hover);
   --color-approved: var(--status-approved);
   --color-review: var(--status-review);
   --color-draft: var(--status-draft);
@@ -104,68 +106,66 @@
   }
 }
 
-/* Linear-inspired elevated surfaces & subtle glass highlights */
+/* Editorial light-mode surfaces */
 .surface-panel {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
 }
 
 .surface-card {
-  background-color: rgba(13, 17, 26, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.04),
-    0 14px 36px -14px rgba(0, 0, 0, 0.6);
+  background-color: #ffffff;
+  border: 1px solid #e4e4e7;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
 .surface-card-interactive {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background-color: #ffffff;
+  border: 1px solid #e4e4e7;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
   transition:
     background-color 150ms ease,
-    border-color 150ms ease,
-    box-shadow 150ms ease;
+    border-color 150ms ease;
 }
 
 .surface-card-interactive:hover {
-  background-color: var(--bg-surface-hover);
-  border-color: var(--border-strong);
+  background-color: #fafafa;
+  border-color: #d4d4d8;
 }
 
 /* Semantic workflow status badges */
 .badge-approved {
-  color: var(--status-approved);
-  background-color: var(--status-approved-bg);
-  border: 1px solid var(--status-approved-border);
+  color: #047857;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
 }
 
 .badge-review {
-  color: var(--status-review);
-  background-color: var(--status-review-bg);
-  border: 1px solid var(--status-review-border);
+  color: #b45309;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
 }
 
 .badge-draft {
-  color: var(--status-draft);
-  background-color: var(--status-draft-bg);
-  border: 1px solid var(--status-draft-border);
+  color: #3f3f46;
+  background-color: #f4f4f5;
+  border: 1px solid #e4e4e7;
 }
 
-/* Subtle dark scrollbars */
+/* Clean neutral scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-canvas);
+  background: #fafafa;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: #d4d4d8;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: #a1a1aa;
 }
