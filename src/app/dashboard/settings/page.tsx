@@ -19,7 +19,7 @@ async function SettingsContent() {
     redirect("/login");
   }
 
-  const { user, profile } = authContext;
+  const { user, profile, workspaces, activeWorkspace } = authContext;
 
   let monthlyBriefCount = 0;
   let totalBriefCount = 0;
@@ -51,6 +51,8 @@ async function SettingsContent() {
   return (
     <SettingsView
       initialProfile={profile}
+      workspaces={workspaces}
+      activeWorkspace={activeWorkspace}
       userEmail={profile.email ?? user.email ?? ""}
       monthlyBriefCount={monthlyBriefCount}
       totalBriefCount={totalBriefCount}

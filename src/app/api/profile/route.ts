@@ -164,6 +164,21 @@ export async function PATCH(request: Request) {
       );
     }
 
+    if (
+      "workspace_name" in updates &&
+      typeof updates.workspace_name === "string" &&
+      typeof savedRow.active_workspace_id === "string"
+    ) {
+      await supabase
+        .from("workspaces")
+        .update({
+          name: updates.workspace_name,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", savedRow.active_workspace_id)
+        .eq("user_id", user.id);
+    }
+
     const normalizedProfile: Profile = {
       id: user.id,
       email:
@@ -176,6 +191,10 @@ export async function PATCH(request: Request) {
         typeof savedRow.workspace_name === "string"
           ? savedRow.workspace_name
           : "Personal Workspace",
+      active_workspace_id:
+        typeof savedRow.active_workspace_id === "string"
+          ? savedRow.active_workspace_id
+          : null,
       plan: normalizePlanTier(savedRow.plan),
     };
 

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { metric } from "@vercel/functions";
 import { generateStructuredBrief } from "@/lib/gemini";
 import { insertBriefWithSchemaFallback } from "@/lib/supabase/briefMutations";
+import { resolveUserWorkspaces } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeBriefRow } from "@/types/database";
 
@@ -33,10 +34,28 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const { data: profileRow } = await supabase
+      .from("profiles")
+      .select("active_workspace_id, workspace_name")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const { activeWorkspace } = await resolveUserWorkspaces(
+      supabase,
+      user.id,
+      typeof profileRow?.active_workspace_id === "string"
+        ? profileRow.active_workspace_id
+        : null,
+      typeof profileRow?.workspace_name === "string"
+        ? profileRow.workspace_name
+        : "Personal Workspace"
+    );
+
     const { data, error } = await supabase
       .from("briefs")
       .select("*")
       .eq("user_id", user.id)
+      .eq("workspace_id", activeWorkspace.id)
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -122,6 +141,23 @@ export async function POST(request: Request) {
       );
     }
 
+    const { data: profileRow } = await supabase
+      .from("profiles")
+      .select("active_workspace_id, workspace_name")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const { activeWorkspace } = await resolveUserWorkspaces(
+      supabase,
+      user.id,
+      typeof profileRow?.active_workspace_id === "string"
+        ? profileRow.active_workspace_id
+        : null,
+      typeof profileRow?.workspace_name === "string"
+        ? profileRow.workspace_name
+        : "Personal Workspace"
+    );
+
     const generated = await generateStructuredBrief({
       title: title!,
       clientName: clientName!,
@@ -132,6 +168,7 @@ export async function POST(request: Request) {
 
     const { data, error } = await insertBriefWithSchemaFallback(supabase, {
       user_id: user.id,
+      workspace_id: activeWorkspace.id,
       title: title!,
       client_name: clientName!,
       category: category!,

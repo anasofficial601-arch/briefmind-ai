@@ -3,12 +3,15 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, CreditCard, User, X } from "lucide-react";
-import type { PlanTier, Profile } from "@/types/database";
+import type { PlanTier, Profile, Workspace } from "@/types/database";
 import { SettingsProfileCard } from "./SettingsProfileCard";
+import { SettingsWorkspacesCard } from "./SettingsWorkspacesCard";
 import { getPlanLabel, SettingsBillingSection } from "./SettingsBillingSection";
 
 interface SettingsViewProps {
   initialProfile: Profile;
+  workspaces: Workspace[];
+  activeWorkspace: Workspace;
   userEmail: string;
   monthlyBriefCount: number;
   totalBriefCount: number;
@@ -19,6 +22,8 @@ type SettingsTab = "profile" | "billing";
 /** Settings workspace switching between Workspace Profile and Billing & Plans. */
 export default function SettingsView({
   initialProfile,
+  workspaces,
+  activeWorkspace,
   userEmail,
   monthlyBriefCount,
   totalBriefCount,
@@ -115,12 +120,19 @@ export default function SettingsView({
       </div>
 
       {activeTab === "profile" ? (
-        <SettingsProfileCard
-          profileId={initialProfile.id}
-          initialFullName={initialProfile.full_name}
-          initialWorkspaceName={initialProfile.workspace_name}
-          userEmail={userEmail}
-        />
+        <div className="space-y-6">
+          <SettingsProfileCard
+            key={`${activeWorkspace.id}-${activeWorkspace.name}`}
+            profileId={initialProfile.id}
+            initialFullName={initialProfile.full_name}
+            initialWorkspaceName={activeWorkspace.name}
+            userEmail={userEmail}
+          />
+          <SettingsWorkspacesCard
+            workspaces={workspaces}
+            activeWorkspaceId={activeWorkspace.id}
+          />
+        </div>
       ) : (
         <SettingsBillingSection
           currentPlan={currentPlan}

@@ -29,7 +29,7 @@ async function BriefsLoader() {
   }
 
   const supabase = await createClient();
-  const { user } = authContext;
+  const { user, activeWorkspace } = authContext;
 
   let initialBriefs: Brief[] = [];
   let loadError: string | null = null;
@@ -39,6 +39,7 @@ async function BriefsLoader() {
       .from("briefs")
       .select("*")
       .eq("user_id", user.id)
+      .eq("workspace_id", activeWorkspace.id)
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -54,7 +55,11 @@ async function BriefsLoader() {
   }
 
   return (
-    <BriefsWorkspace initialBriefs={initialBriefs} loadError={loadError} />
+    <BriefsWorkspace
+      key={activeWorkspace.id}
+      initialBriefs={initialBriefs}
+      loadError={loadError}
+    />
   );
 }
 

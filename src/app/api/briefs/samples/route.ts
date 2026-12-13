@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { metric } from "@vercel/functions";
 import { insertBriefWithSchemaFallback } from "@/lib/supabase/briefMutations";
+import { resolveUserWorkspaces } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeBriefRow, type Brief } from "@/types/database";
 
@@ -91,11 +92,29 @@ export async function POST() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const { data: profileRow } = await supabase
+      .from("profiles")
+      .select("active_workspace_id, workspace_name")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const { activeWorkspace } = await resolveUserWorkspaces(
+      supabase,
+      user.id,
+      typeof profileRow?.active_workspace_id === "string"
+        ? profileRow.active_workspace_id
+        : null,
+      typeof profileRow?.workspace_name === "string"
+        ? profileRow.workspace_name
+        : "Personal Workspace"
+    );
+
     const insertedBriefs: Brief[] = [];
 
     for (const sample of SAMPLE_BRIEFS) {
       const { data, error } = await insertBriefWithSchemaFallback(supabase, {
         user_id: user.id,
+        workspace_id: activeWorkspace.id,
         title: sample.title,
         client_name: sample.client_name,
         category: sample.category,

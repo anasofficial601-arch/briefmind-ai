@@ -5,33 +5,39 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Building2,
+  Check,
   CheckCircle2,
+  ChevronsUpDown,
   CreditCard,
   LayoutDashboard,
   Loader2,
   LogOut,
   Menu,
+  Plus,
   X,
 } from "lucide-react";
 import BrandMark from "@/components/BrandMark";
-import { createClient } from "@/lib/supabase/client";
+import CreateWorkspaceModal from "@/components/dashboard/CreateWorkspaceModal";
 import {
   DashboardProvider,
   type BriefTemplatePrefill,
 } from "@/components/dashboard/DashboardContext";
 import NewBriefModal from "@/components/dashboard/NewBriefModal";
+import { createClient } from "@/lib/supabase/client";
 import type {
   Brief,
   BriefAiModel,
   DashboardUser,
   PlanTier,
   Profile,
+  Workspace,
 } from "@/types/database";
 
 interface DashboardShellProps {
   user: DashboardUser;
   profile: Profile;
+  workspaces: Workspace[];
+  activeWorkspace: Workspace;
   children: React.ReactNode;
 }
 
@@ -65,6 +71,11 @@ function getInitials(name: string | null, email: string | null): string {
   return source.slice(0, 2).toUpperCase();
 }
 
+function getWorkspaceInitial(name: string): string {
+  const trimmed = name.trim();
+  return trimmed ? trimmed.charAt(0).toUpperCase() : "W";
+}
+
 function getPageTitle(pathname: string): string {
   if (pathname.startsWith("/dashboard/settings")) {
     return "Account & Billing";
@@ -82,14 +93,177 @@ function formatAiModelToast(aiModel?: BriefAiModel): string {
   return "Brief generated via Structured Template";
 }
 
-interface BriefCreatedToast {
+interface ShellToast {
   title: string;
   headline: string;
+}
+
+function WorkspaceSwitcher({
+  workspaces,
+  activeWorkspace,
+  plan,
+  isSwitching,
+  onSelectWorkspace,
+  onOpenCreateModal,
+}: {
+  workspaces: Workspace[];
+  activeWorkspace: Workspace;
+  plan: PlanTier;
+  isSwitching: boolean;
+  onSelectWorkspace: (workspaceId: string) => void;
+  onOpenCreateModal: () => void;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-label="Switch workspace"
+        disabled={isSwitching}
+        onClick={() => setIsOpen((prev) => !prev)}
+        className="flex w-full items-center justify-between gap-2.5 rounded-lg border border-[#E4E4E7] bg-white p-2.5 text-left shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#FAFAFA] disabled:opacity-70 cursor-pointer"
+      >
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#18181B] font-display text-xs font-semibold text-white">
+            {getWorkspaceInitial(activeWorkspace.name)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold text-[#09090B]">
+              {activeWorkspace.name}
+            </p>
+            <div className="mt-0.5 flex items-center gap-1.5">
+              <span
+                className={`inline-flex items-center rounded border px-1.5 py-0 font-mono text-[10px] leading-4 font-medium ${PLAN_BADGE_STYLES[plan]}`}
+              >
+                {plan}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {isSwitching ? (
+          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#71717A]" />
+        ) : (
+          <ChevronsUpDown
+            className="h-3.5 w-3.5 shrink-0 text-[#71717A]"
+            strokeWidth={1.75}
+          />
+        )}
+      </button>
+
+      <AnimatePresence>
+        {isOpen ? (
+          <motion.div
+            role="listbox"
+            aria-label="Available workspaces"
+            initial={{ opacity: 0, y: -4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.98 }}
+            transition={{ duration: 0.14, ease: "easeOut" }}
+            className="absolute left-0 right-0 top-full z-40 mt-1.5 rounded-lg border border-[#E4E4E7] bg-white p-1.5 shadow-lg"
+          >
+            <p className="px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+              Workspaces
+            </p>
+
+            <div className="max-h-52 overflow-y-auto space-y-0.5">
+              {workspaces.map((workspace) => {
+                const isActive = workspace.id === activeWorkspace.id;
+                return (
+                  <button
+                    key={workspace.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isActive}
+                    onClick={() => {
+                      setIsOpen(false);
+                      onSelectWorkspace(workspace.id);
+                    }}
+                    className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors cursor-pointer ${
+                      isActive
+                        ? "bg-[#F4F4F5] font-medium text-[#09090B]"
+                        : "text-[#52525B] hover:bg-[#FAFAFA] hover:text-[#09090B]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border font-display text-[10px] font-semibold ${
+                          isActive
+                            ? "border-[#18181B] bg-[#18181B] text-white"
+                            : "border-[#E4E4E7] bg-[#F4F4F5] text-[#09090B]"
+                        }`}
+                      >
+                        {getWorkspaceInitial(workspace.name)}
+                      </span>
+                      <span className="truncate">{workspace.name}</span>
+                    </div>
+
+                    {isActive ? (
+                      <Check
+                        className="h-3.5 w-3.5 shrink-0 text-[#09090B]"
+                        strokeWidth={2}
+                      />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-1 border-t border-[#E4E4E7] pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  onOpenCreateModal();
+                }}
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs font-medium text-[#09090B] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5 text-[#52525B]" strokeWidth={1.75} />
+                <span>Create workspace</span>
+              </button>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
 }
 
 export default function DashboardShell({
   user,
   profile,
+  workspaces,
+  activeWorkspace,
   children,
 }: DashboardShellProps) {
   const pathname = usePathname();
@@ -97,10 +271,12 @@ export default function DashboardShell({
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [newBriefModalOpen, setNewBriefModalOpen] = useState(false);
+  const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
   const [modalPrefill, setModalPrefill] =
     useState<BriefTemplatePrefill | null>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
-  const [toastInfo, setToastInfo] = useState<BriefCreatedToast | null>(null);
+  const [isSwitchingWorkspace, setIsSwitchingWorkspace] = useState(false);
+  const [toastInfo, setToastInfo] = useState<ShellToast | null>(null);
 
   const briefCreatedHandlerRef = useRef<
     ((brief: Brief, aiModel?: BriefAiModel) => void) | null
@@ -112,8 +288,7 @@ export default function DashboardShell({
     user.email?.split("@")[0] ||
     "Workspace Member";
   const displayEmail = profile.email || user.email || "No email on file";
-  const workspaceName =
-    profile.workspace_name || user.workspaceName || "Personal Workspace";
+  const workspaceName = activeWorkspace.name;
   const plan = profile.plan || "Starter";
   const initials = getInitials(displayName, displayEmail);
   const pageTitle = getPageTitle(pathname);
@@ -154,6 +329,11 @@ export default function DashboardShell({
     setNewBriefModalOpen(true);
   }, []);
 
+  const openCreateWorkspaceModal = useCallback(() => {
+    setMobileMenuOpen(false);
+    setCreateWorkspaceOpen(true);
+  }, []);
+
   const handleCloseNewBriefModal = useCallback(() => {
     setNewBriefModalOpen(false);
     setModalPrefill(null);
@@ -175,6 +355,50 @@ export default function DashboardShell({
     [router]
   );
 
+  const handleSelectWorkspace = useCallback(
+    async (workspaceId: string) => {
+      if (workspaceId === activeWorkspace.id || isSwitchingWorkspace) return;
+      setIsSwitchingWorkspace(true);
+
+      try {
+        const response = await fetch("/api/workspaces/active", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ workspaceId }),
+        });
+
+        const payload = (await response.json().catch(() => ({}))) as {
+          activeWorkspace?: Workspace;
+        };
+
+        if (response.ok) {
+          setMobileMenuOpen(false);
+          router.refresh();
+          if (payload.activeWorkspace) {
+            setToastInfo({
+              headline: "Switched workspace",
+              title: payload.activeWorkspace.name,
+            });
+          }
+        }
+      } finally {
+        setIsSwitchingWorkspace(false);
+      }
+    },
+    [activeWorkspace.id, isSwitchingWorkspace, router]
+  );
+
+  const handleWorkspaceCreated = useCallback(
+    (workspace: Workspace) => {
+      router.refresh();
+      setToastInfo({
+        headline: "Workspace created",
+        title: workspace.name,
+      });
+    },
+    [router]
+  );
+
   async function handleSignOut() {
     setIsSigningOut(true);
     try {
@@ -189,9 +413,10 @@ export default function DashboardShell({
   const contextValue = useMemo(
     () => ({
       openNewBriefModal,
+      openCreateWorkspaceModal,
       registerBriefCreatedHandler,
     }),
-    [openNewBriefModal, registerBriefCreatedHandler]
+    [openNewBriefModal, openCreateWorkspaceModal, registerBriefCreatedHandler]
   );
 
   function renderSidebarContent(isMobile = false) {
@@ -222,25 +447,15 @@ export default function DashboardShell({
             ) : null}
           </div>
 
-          {/* Workspace Badge & Plan Pill */}
-          <div className="rounded-lg border border-[#E4E4E7] bg-white p-3 space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                Workspace
-              </span>
-              <span
-                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium ${PLAN_BADGE_STYLES[plan]}`}
-              >
-                {plan}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 min-w-0">
-              <Building2 className="h-3.5 w-3.5 shrink-0 text-[#52525B]" strokeWidth={1.75} />
-              <p className="truncate text-xs font-medium text-[#09090B]">
-                {workspaceName}
-              </p>
-            </div>
-          </div>
+          {/* Interactive Workspace Switcher */}
+          <WorkspaceSwitcher
+            workspaces={workspaces}
+            activeWorkspace={activeWorkspace}
+            plan={plan}
+            isSwitching={isSwitchingWorkspace}
+            onSelectWorkspace={handleSelectWorkspace}
+            onOpenCreateModal={openCreateWorkspaceModal}
+          />
 
           {/* Primary Navigation */}
           <nav aria-label="Dashboard navigation" className="space-y-1">
@@ -396,6 +611,13 @@ export default function DashboardShell({
           onCreated={handleBriefCreated}
         />
 
+        {/* Create Workspace Modal */}
+        <CreateWorkspaceModal
+          isOpen={createWorkspaceOpen}
+          onClose={() => setCreateWorkspaceOpen(false)}
+          onCreated={handleWorkspaceCreated}
+        />
+
         {/* Clean Light Toast */}
         <AnimatePresence>
           {toastInfo ? (
@@ -408,7 +630,10 @@ export default function DashboardShell({
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 flex sm:max-w-sm items-center gap-3 rounded-lg border border-[#E4E4E7] bg-white px-4 py-3 shadow-lg"
             >
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" strokeWidth={1.75} />
+              <CheckCircle2
+                className="h-4 w-4 shrink-0 text-emerald-600"
+                strokeWidth={1.75}
+              />
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium text-[#09090B]">
                   {toastInfo.headline}

@@ -13,6 +13,7 @@ export interface BriefTemplatePrefill {
 
 interface DashboardContextValue {
   openNewBriefModal: (prefill?: BriefTemplatePrefill) => void;
+  openCreateWorkspaceModal: () => void;
   registerBriefCreatedHandler: (
     handler: (brief: Brief, aiModel?: BriefAiModel) => void
   ) => () => void;
@@ -20,6 +21,7 @@ interface DashboardContextValue {
 
 const DashboardContext = createContext<DashboardContextValue>({
   openNewBriefModal: () => {},
+  openCreateWorkspaceModal: () => {},
   registerBriefCreatedHandler: () => () => {},
 });
 

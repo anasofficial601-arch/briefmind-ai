@@ -56,7 +56,16 @@ export interface Profile {
   email: string | null;
   full_name: string | null;
   workspace_name: string | null;
+  active_workspace_id: string | null;
   plan: PlanTier;
+}
+
+export interface Workspace {
+  id: string;
+  user_id: string;
+  name: string;
+  created_at: string;
+  updated_at: string | null;
 }
 
 export interface DashboardUser {
@@ -69,6 +78,7 @@ export interface DashboardUser {
 export interface Brief {
   id: string;
   user_id: string;
+  workspace_id: string | null;
   title: string;
   client_name: string;
   category: string;
@@ -291,6 +301,16 @@ function readString(
   return fallback;
 }
 
+export function normalizeWorkspaceRow(raw: Record<string, unknown>): Workspace {
+  return {
+    id: readString(raw, ["id"]),
+    user_id: readString(raw, ["user_id"]),
+    name: readString(raw, ["name"], "Personal Workspace"),
+    created_at: readString(raw, ["created_at"], new Date(0).toISOString()),
+    updated_at: typeof raw.updated_at === "string" ? raw.updated_at : null,
+  };
+}
+
 export function normalizeBriefRow(raw: Record<string, unknown>): Brief {
   const tone = readString(raw, ["tone"]);
   const goal = readString(raw, ["goal"]);
@@ -298,6 +318,7 @@ export function normalizeBriefRow(raw: Record<string, unknown>): Brief {
   return {
     id: readString(raw, ["id"]),
     user_id: readString(raw, ["user_id"]),
+    workspace_id: readString(raw, ["workspace_id"]) || null,
     title: readString(raw, ["title", "project_title"], "Untitled Brief"),
     client_name: readString(
       raw,

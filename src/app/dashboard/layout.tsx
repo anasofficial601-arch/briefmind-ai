@@ -53,6 +53,8 @@ async function DashboardAuthGate({
       key={authContext.dashboardUser.id}
       user={authContext.dashboardUser}
       profile={authContext.profile}
+      workspaces={authContext.workspaces}
+      activeWorkspace={authContext.activeWorkspace}
     >
       {children}
     </DashboardShell>
