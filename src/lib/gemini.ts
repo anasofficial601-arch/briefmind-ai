@@ -6,6 +6,7 @@ import {
 import type {
   Brief,
   BriefAiModel,
+  BriefModelRecommendationArtifact,
   BriefProposalEmailArtifact,
   BriefRoadmapArtifact,
 } from "@/types/database";
@@ -33,6 +34,16 @@ export interface RoadmapWithAiResult extends BriefRoadmapArtifact {
 export interface ProposalEmailWithAiResult extends BriefProposalEmailArtifact {
   aiModel: BriefAiModel;
 }
+
+export interface ModelRecommendationWithAiResult
+  extends BriefModelRecommendationArtifact {
+  aiModel: BriefAiModel;
+}
+
+export type BriefModelAdvisorInput = Pick<
+  Brief,
+  "title" | "category" | "goal" | "executive_summary" | "deliverables"
+>;
 
 export type BriefCopilotInput = Pick<
   Brief,
@@ -141,6 +152,90 @@ const PROPOSAL_EMAIL_RESPONSE_SCHEMA: Schema = {
   },
   required: ["subject", "body"],
   propertyOrdering: ["subject", "body"],
+};
+
+const MODEL_RECOMMENDATION_RESPONSE_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    primary_model: {
+      type: Type.OBJECT,
+      properties: {
+        name: {
+          type: Type.STRING,
+          description:
+            "Exact modern AI model name (e.g., Gemini 2.5 Flash, Claude Sonnet 4, GPT-4.1).",
+        },
+        provider: {
+          type: Type.STRING,
+          description: "Model provider (e.g., Google, Anthropic, OpenAI).",
+        },
+        reason: {
+          type: Type.STRING,
+          description:
+            "1-2 concise sentences explaining why this model fits the brief's reasoning, latency, or multimodal demands.",
+        },
+        best_for: {
+          type: Type.STRING,
+          description:
+            "Short phrase highlighting its primary workload strength in this project.",
+        },
+      },
+      required: ["name", "provider", "reason", "best_for"],
+      propertyOrdering: ["name", "provider", "reason", "best_for"],
+    },
+    budget_alternative: {
+      type: Type.OBJECT,
+      properties: {
+        name: {
+          type: Type.STRING,
+          description: "Fast, low-cost MVP alternative model name.",
+        },
+        provider: {
+          type: Type.STRING,
+          description: "Provider for the budget alternative.",
+        },
+        tradeoff: {
+          type: Type.STRING,
+          description:
+            "Concise 1-sentence tradeoff compared to the primary model.",
+        },
+      },
+      required: ["name", "provider", "tradeoff"],
+      propertyOrdering: ["name", "provider", "tradeoff"],
+    },
+    recommended_stack: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      minItems: "3",
+      maxItems: "4",
+      description:
+        "3-4 crisp tech stack tags (e.g., Next.js App Router, Supabase pgvector, Vercel AI SDK).",
+    },
+    estimated_monthly_cost: {
+      type: Type.STRING,
+      description:
+        'Realistic MVP API cost range (e.g., "$10–$30/mo at ~1k users").',
+    },
+    architecture_note: {
+      type: Type.STRING,
+      description:
+        "1 crisp sentence explaining why this model and stack setup fits the project.",
+    },
+  },
+  required: [
+    "primary_model",
+    "budget_alternative",
+    "recommended_stack",
+    "estimated_monthly_cost",
+    "architecture_note",
+  ],
+  propertyOrdering: [
+    "primary_model",
+    "budget_alternative",
+    "recommended_stack",
+    "estimated_monthly_cost",
+    "architecture_note",
+  ],
 };
 
 const SYSTEM_INSTRUCTION =
@@ -336,6 +431,109 @@ function parseProposalPayload(
   }
 }
 
+function parseModelRecommendationPayload(
+  rawText: string | undefined
+): Omit<ModelRecommendationWithAiResult, "aiModel"> | null {
+  if (!rawText) return null;
+
+  try {
+    const parsed = JSON.parse(rawText) as Record<string, unknown>;
+    const rawPrimary = parsed.primary_model;
+    const rawBudget = parsed.budget_alternative;
+
+    if (
+      !rawPrimary ||
+      typeof rawPrimary !== "object" ||
+      Array.isArray(rawPrimary) ||
+      !rawBudget ||
+      typeof rawBudget !== "object" ||
+      Array.isArray(rawBudget)
+    ) {
+      return null;
+    }
+
+    const primaryRecord = rawPrimary as Record<string, unknown>;
+    const budgetRecord = rawBudget as Record<string, unknown>;
+
+    const primaryName =
+      typeof primaryRecord.name === "string" ? primaryRecord.name.trim() : "";
+    const primaryProvider =
+      typeof primaryRecord.provider === "string"
+        ? primaryRecord.provider.trim()
+        : "";
+    const primaryReason =
+      typeof primaryRecord.reason === "string"
+        ? primaryRecord.reason.trim()
+        : "";
+    const primaryBestFor =
+      typeof primaryRecord.best_for === "string"
+        ? primaryRecord.best_for.trim()
+        : "";
+
+    const budgetName =
+      typeof budgetRecord.name === "string" ? budgetRecord.name.trim() : "";
+    const budgetProvider =
+      typeof budgetRecord.provider === "string"
+        ? budgetRecord.provider.trim()
+        : "";
+    const budgetTradeoff =
+      typeof budgetRecord.tradeoff === "string"
+        ? budgetRecord.tradeoff.trim()
+        : "";
+
+    const recommended_stack = Array.isArray(parsed.recommended_stack)
+      ? parsed.recommended_stack
+          .filter((item): item is string => typeof item === "string")
+          .map((item) => item.trim())
+          .filter(Boolean)
+          .slice(0, 4)
+      : [];
+
+    const estimated_monthly_cost =
+      typeof parsed.estimated_monthly_cost === "string"
+        ? parsed.estimated_monthly_cost.trim()
+        : "";
+    const architecture_note =
+      typeof parsed.architecture_note === "string"
+        ? parsed.architecture_note.trim()
+        : "";
+
+    if (
+      !primaryName ||
+      !primaryProvider ||
+      !primaryReason ||
+      !primaryBestFor ||
+      !budgetName ||
+      !budgetProvider ||
+      !budgetTradeoff ||
+      recommended_stack.length < 3 ||
+      !estimated_monthly_cost ||
+      !architecture_note
+    ) {
+      return null;
+    }
+
+    return {
+      primary_model: {
+        name: primaryName,
+        provider: primaryProvider,
+        reason: primaryReason,
+        best_for: primaryBestFor,
+      },
+      budget_alternative: {
+        name: budgetName,
+        provider: budgetProvider,
+        tradeoff: budgetTradeoff,
+      },
+      recommended_stack,
+      estimated_monthly_cost,
+      architecture_note,
+    };
+  } catch {
+    return null;
+  }
+}
+
 function buildFallbackRefinement(
   brief: BriefCopilotInput,
   instruction: string
@@ -513,6 +711,148 @@ function buildFallbackProposalEmail(
   };
 }
 
+function buildFallbackModelRecommendation(
+  brief: BriefModelAdvisorInput
+): Omit<ModelRecommendationWithAiResult, "aiModel"> {
+  const haystack = [
+    brief.title,
+    brief.category,
+    brief.goal ?? "",
+    brief.executive_summary,
+    brief.deliverables.join(" "),
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  const needsHeavyReasoning =
+    haystack.includes("agent") ||
+    haystack.includes("workflow") ||
+    haystack.includes("analytics") ||
+    haystack.includes("qualification") ||
+    haystack.includes("scoring") ||
+    haystack.includes("audit") ||
+    haystack.includes("automation");
+
+  const needsMultimodal =
+    haystack.includes("video") ||
+    haystack.includes("audio") ||
+    haystack.includes("image") ||
+    haystack.includes("voice") ||
+    haystack.includes("vision") ||
+    haystack.includes("pdf") ||
+    haystack.includes("document");
+
+  const isMarketing =
+    brief.category.toLowerCase().includes("landing") ||
+    brief.category.toLowerCase().includes("brand");
+
+  if (needsMultimodal) {
+    return {
+      primary_model: {
+        name: "Gemini 2.5 Flash",
+        provider: "Google",
+        reason:
+          "Handles native text, image, audio, and document inputs with low latency and strong structured JSON adherence.",
+        best_for: "Multimodal extraction & fast UI workflows",
+      },
+      budget_alternative: {
+        name: "Gemini 2.5 Flash-Lite",
+        provider: "Google",
+        tradeoff:
+          "Lower per-token cost and faster turnaround, with slightly less accuracy on dense visual or multi-step reasoning.",
+      },
+      recommended_stack: [
+        "Next.js App Router",
+        "Supabase Storage & Postgres",
+        "Vercel AI SDK",
+        "Google GenAI SDK",
+      ],
+      estimated_monthly_cost: "$15–$40/mo at ~1k users",
+      architecture_note:
+        "Pair signed direct uploads to Supabase Storage with server-side multimodal extraction routes and strict JSON schema validation.",
+    };
+  }
+
+  if (needsHeavyReasoning) {
+    return {
+      primary_model: {
+        name: "Claude Sonnet 4",
+        provider: "Anthropic",
+        reason:
+          "Delivers reliable multi-step reasoning, precise tool calling, and nuanced instruction following for complex workflows.",
+        best_for: "Structured tool calls & agentic routing",
+      },
+      budget_alternative: {
+        name: "Gemini 2.5 Flash-Lite",
+        provider: "Google",
+        tradeoff:
+          "Significantly cheaper for high-volume classification and triage, though complex edge cases benefit from a stronger reviewer pass.",
+      },
+      recommended_stack: [
+        "Next.js App Router",
+        "Supabase pgvector",
+        "Vercel AI SDK",
+        "Zod Structured Outputs",
+      ],
+      estimated_monthly_cost: "$25–$65/mo at ~1k users",
+      architecture_note:
+        "Use a tiered pipeline where a fast Flash-Lite pass filters and classifies inputs before invoking the primary model for high-value decisions.",
+    };
+  }
+
+  if (isMarketing) {
+    return {
+      primary_model: {
+        name: "GPT-4.1 mini",
+        provider: "OpenAI",
+        reason:
+          "Balances crisp brand copywriting, predictable formatting, and snappy response times for interactive web experiences.",
+        best_for: "Conversion copy & interactive lead tools",
+      },
+      budget_alternative: {
+        name: "Gemini 2.5 Flash-Lite",
+        provider: "Google",
+        tradeoff:
+          "Near-zero MVP inference cost with instant streaming, requiring tighter prompt guardrails for refined brand voice.",
+      },
+      recommended_stack: [
+        "Next.js App Router",
+        "Tailwind CSS",
+        "Vercel AI SDK",
+        "Supabase Postgres",
+      ],
+      estimated_monthly_cost: "$5–$15/mo at ~1k users",
+      architecture_note:
+        "Keep inference stateless behind rate-limited route handlers and cache reusable prompt outputs to protect margins on high-traffic pages.",
+    };
+  }
+
+  return {
+    primary_model: {
+      name: "Gemini 2.5 Flash",
+      provider: "Google",
+      reason:
+        "Offers the strongest latency-to-quality ratio for general SaaS workflows, structured generation, and reliable JSON outputs.",
+      best_for: "Balanced product features & structured output",
+    },
+    budget_alternative: {
+      name: "Gemini 2.5 Flash-Lite",
+      provider: "Google",
+      tradeoff:
+        "Cuts MVP API spend substantially with faster TTFB, at the cost of shallower synthesis on ambiguous long-form prompts.",
+    },
+    recommended_stack: [
+      "Next.js App Router",
+      "Supabase Postgres (RLS)",
+      "Vercel AI SDK",
+      "TypeScript",
+    ],
+    estimated_monthly_cost: "$10–$30/mo at ~1k users",
+    architecture_note:
+      "Route all model calls through typed server handlers backed by Postgres RLS so prompts, usage telemetry, and fallback logic stay centralized.",
+  };
+}
+
 /**
  * Server-only helper that synthesizes a structured project brief with Google Gemini
  * (`gemini-3.5-flash-lite` primary, `gemini-3.8-flash` retry fallback) and falls back
@@ -666,6 +1006,52 @@ export async function generateProposalEmailWithAI(
 
   return {
     ...buildFallbackProposalEmail(brief),
+    aiModel: "fallback",
+  };
+}
+
+/**
+ * Recommends an optimal primary AI model, low-cost MVP alternative, tech stack,
+ * estimated monthly API cost, and architecture note tailored to the brief.
+ */
+export async function recommendModelsWithAI(
+  brief: BriefModelAdvisorInput
+): Promise<ModelRecommendationWithAiResult> {
+  const prompt = [
+    `Project Title: ${brief.title}`,
+    `Category: ${brief.category}`,
+    `Goal: ${brief.goal ?? "Not specified"}`,
+    `Summary: ${brief.executive_summary}`,
+    `Deliverables:\n${
+      brief.deliverables.length > 0
+        ? brief.deliverables.map((d, i) => `${i + 1}. ${d}`).join("\n")
+        : "Not specified"
+    }`,
+  ].join("\n");
+
+  const aiResult = await runGeminiJson({
+    systemInstruction:
+      "You are a principal AI architect and technical advisor at BriefMind AI. " +
+      "Analyze the project brief's title, category, goal, summary, and deliverables to recommend the optimal AI model and tech stack. " +
+      "Choose a modern primary_model (e.g., Gemini 2.5 Flash, Claude Sonnet 4, GPT-4.1, Gemini 2.5 Pro) based on reasoning vs latency vs multimodal needs, " +
+      "plus a fast low-cost budget_alternative for an MVP with an honest tradeoff. " +
+      "Provide 3-4 crisp recommended_stack tags (no duplicates), a realistic estimated_monthly_cost range (e.g., \"$10–$30/mo at ~1k users\"), " +
+      "and 1 crisp architecture_note sentence with zero emojis or marketing fluff.",
+    prompt,
+    schema: MODEL_RECOMMENDATION_RESPONSE_SCHEMA,
+    temperature: 0.3,
+    parse: parseModelRecommendationPayload,
+  });
+
+  if (aiResult) {
+    return {
+      ...aiResult.data,
+      aiModel: aiResult.aiModel,
+    };
+  }
+
+  return {
+    ...buildFallbackModelRecommendation(brief),
     aiModel: "fallback",
   };
 }

@@ -11,6 +11,7 @@ import {
   ChevronDown,
   Clock3,
   Copy,
+  Cpu,
   FileText,
   GitBranch,
   HelpCircle,
@@ -50,7 +51,7 @@ interface BriefDrawerPanelProps {
   onDelete: (briefId: string) => Promise<boolean>;
 }
 
-type DrawerTab = "scope" | "roadmap" | "email";
+type DrawerTab = "scope" | "roadmap" | "email" | "advisor";
 
 interface RefinePreset {
   label: string;
@@ -135,6 +136,8 @@ function BriefDrawerPanel({
 
   const [isGeneratingRoadmap, setIsGeneratingRoadmap] = useState(false);
   const [isGeneratingProposal, setIsGeneratingProposal] = useState(false);
+  const [isGeneratingModelAdvisor, setIsGeneratingModelAdvisor] =
+    useState(false);
 
   useEffect(() => {
     if (!copiedMarkdown) return;
@@ -264,6 +267,45 @@ function BriefDrawerPanel({
     }
   }
 
+  async function handleRecommendModels() {
+    if (isBusy) return;
+    setActionError(null);
+    setIsGeneratingModelAdvisor(true);
+
+    try {
+      const response = await fetch(
+        `/api/briefs/${encodeURIComponent(brief.id)}/recommend-models`,
+        {
+          method: "POST",
+        }
+      );
+
+      const payload = (await response.json().catch(() => ({}))) as {
+        brief?: Record<string, unknown>;
+        error?: string;
+      };
+
+      if (!response.ok || !payload.brief) {
+        setActionError(
+          payload.error ??
+            "Model and stack advisor failed. Please try again."
+        );
+        return;
+      }
+
+      const updated = normalizeBriefRow(payload.brief);
+      onBriefUpdated(updated);
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : "Network error during model advisor request."
+      );
+    } finally {
+      setIsGeneratingModelAdvisor(false);
+    }
+  }
+
   async function handleRefineSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = refineInstruction.trim();
@@ -292,12 +334,14 @@ function BriefDrawerPanel({
 
   const roadmap = brief.ai_artifacts?.roadmap;
   const proposal = brief.ai_artifacts?.proposal;
+  const modelRecommendation = brief.ai_artifacts?.model_recommendation;
   const isBusy =
     isSavingStatus ||
     isDeleting ||
     isRefining ||
     isGeneratingRoadmap ||
-    isGeneratingProposal;
+    isGeneratingProposal ||
+    isGeneratingModelAdvisor;
 
   return (
     <motion.aside
@@ -341,19 +385,35 @@ function BriefDrawerPanel({
           </button>
         </div>
 
-        {/* 3-Tab Segmented Control */}
+        {/* 4-Tab Segmented Control */}
         <div
           role="tablist"
           aria-label="Brief workspace sections"
-          className="grid grid-cols-3 rounded-md border border-[#E4E4E7] bg-[#F4F4F5] p-1"
+          className="grid grid-cols-4 rounded-md border border-[#E4E4E7] bg-[#F4F4F5] p-1"
         >
           {(
             [
-              { id: "scope", label: "Scope", icon: FileText },
-              { id: "roadmap", label: "Roadmap & Risks", icon: GitBranch },
-              { id: "email", label: "Client Email", icon: Mail },
+              { id: "scope", label: "Scope", shortLabel: "Scope", icon: FileText },
+              {
+                id: "roadmap",
+                label: "Roadmap & Risks",
+                shortLabel: "Roadmap",
+                icon: GitBranch,
+              },
+              {
+                id: "email",
+                label: "Client Email",
+                shortLabel: "Email",
+                icon: Mail,
+              },
+              {
+                id: "advisor",
+                label: "AI Stack",
+                shortLabel: "AI Stack",
+                icon: Cpu,
+              },
             ] as const
-          ).map(({ id, label, icon: Icon }) => {
+          ).map(({ id, label, shortLabel, icon: Icon }) => {
             const isActive = activeTab === id;
             return (
               <button
@@ -362,7 +422,7 @@ function BriefDrawerPanel({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveTab(id)}
-                className={`relative flex items-center justify-center gap-1.5 rounded-[5px] px-2 py-1.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                className={`relative flex items-center justify-center gap-1.5 rounded-[5px] px-1.5 sm:px-2 py-1.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   isActive
                     ? "bg-white text-[#09090B] border border-[#E4E4E7] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                     : "text-[#52525B] hover:text-[#09090B] border border-transparent"
@@ -374,7 +434,8 @@ function BriefDrawerPanel({
                   }`}
                   strokeWidth={1.75}
                 />
-                <span className="truncate">{label}</span>
+                <span className="hidden sm:inline truncate">{label}</span>
+                <span className="sm:hidden truncate">{shortLabel}</span>
               </button>
             );
           })}
@@ -862,103 +923,271 @@ function BriefDrawerPanel({
               ) : null}
             </div>
           )
-        ) : !proposal ? (
+        ) : activeTab === "email" ? (
+          !proposal ? (
+            <section className="rounded-lg border border-[#E4E4E7] bg-white p-6 text-center space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-md border border-[#E4E4E7] bg-[#F4F4F5] text-[#18181B]">
+                <Mail className="h-5 w-5" strokeWidth={1.75} />
+              </div>
+              <div className="space-y-1.5 max-w-sm mx-auto">
+                <h3 className="font-display text-sm sm:text-base font-semibold text-[#09090B]">
+                  Client Proposal Email
+                </h3>
+                <p className="text-xs leading-relaxed text-[#52525B]">
+                  Draft a concise, high-trust proposal email summarizing the
+                  project scope, deliverables, and timeline for{" "}
+                  {brief.client_name}.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => void runCopilotAction("proposal")}
+                className="inline-flex items-center justify-center gap-2 rounded-md bg-[#18181B] px-4 py-2 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-[#27272A] disabled:opacity-60 cursor-pointer"
+              >
+                {isGeneratingProposal ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Drafting email...</span>
+                  </>
+                ) : (
+                  <span>Draft Client Proposal Email</span>
+                )}
+              </button>
+            </section>
+          ) : (
+            <section className="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
+                  Proposal Email Draft
+                </span>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void runCopilotAction("proposal")}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-[#09090B] hover:bg-[#F4F4F5] transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    {isGeneratingProposal ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw
+                        className="h-3.5 w-3.5 text-[#52525B]"
+                        strokeWidth={1.75}
+                      />
+                    )}
+                    <span>
+                      {isGeneratingProposal ? "Drafting..." : "Regenerate"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                      copiedEmail
+                        ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : "bg-[#18181B] text-white hover:bg-[#27272A]"
+                    }`}
+                  >
+                    {copiedEmail ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        <span>Copy Email</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="border-b border-[#E4E4E7] px-4 py-3 space-y-1">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                  Subject
+                </span>
+                <p className="text-sm font-semibold text-[#09090B]">
+                  {proposal.subject}
+                </p>
+              </div>
+
+              <div className="p-4">
+                <p className="text-sm leading-relaxed text-[#09090B] whitespace-pre-line">
+                  {proposal.body}
+                </p>
+              </div>
+            </section>
+          )
+        ) : !modelRecommendation ? (
           <section className="rounded-lg border border-[#E4E4E7] bg-white p-6 text-center space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
             <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-md border border-[#E4E4E7] bg-[#F4F4F5] text-[#18181B]">
-              <Mail className="h-5 w-5" strokeWidth={1.75} />
+              <Cpu className="h-5 w-5" strokeWidth={1.75} />
             </div>
             <div className="space-y-1.5 max-w-sm mx-auto">
               <h3 className="font-display text-sm sm:text-base font-semibold text-[#09090B]">
-                Client Proposal Email
+                Model &amp; Stack Advisor
               </h3>
               <p className="text-xs leading-relaxed text-[#52525B]">
-                Draft a concise, high-trust proposal email summarizing the
-                project scope, deliverables, and timeline for{" "}
-                {brief.client_name}.
+                Analyze this brief&apos;s category, goal, and deliverables to
+                recommend the optimal AI model, low-cost MVP alternative, tech
+                stack, and estimated monthly API spend.
               </p>
             </div>
             <button
               type="button"
               disabled={isBusy}
-              onClick={() => void runCopilotAction("proposal")}
+              onClick={() => void handleRecommendModels()}
               className="inline-flex items-center justify-center gap-2 rounded-md bg-[#18181B] px-4 py-2 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-[#27272A] disabled:opacity-60 cursor-pointer"
             >
-              {isGeneratingProposal ? (
+              {isGeneratingModelAdvisor ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Drafting email...</span>
+                  <span>Analyzing brief...</span>
                 </>
               ) : (
-                <span>Draft Client Proposal Email</span>
+                <>
+                  <Cpu className="h-4 w-4" strokeWidth={1.75} />
+                  <span>Suggest Best AI Models</span>
+                </>
               )}
             </button>
           </section>
         ) : (
-          <section className="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
-                Proposal Email Draft
-              </span>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => void runCopilotAction("proposal")}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-[#09090B] hover:bg-[#F4F4F5] transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  {isGeneratingProposal ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <RefreshCw
-                      className="h-3.5 w-3.5 text-[#52525B]"
-                      strokeWidth={1.75}
-                    />
-                  )}
-                  <span>
-                    {isGeneratingProposal ? "Drafting..." : "Regenerate"}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleCopyEmail}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                    copiedEmail
-                      ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
-                      : "bg-[#18181B] text-white hover:bg-[#27272A]"
-                  }`}
-                >
-                  {copiedEmail ? (
-                    <>
-                      <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      <span>Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      <span>Copy Email</span>
-                    </>
-                  )}
-                </button>
+          <div className="space-y-5">
+            {/* Advisor Header + Refresh */}
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display text-sm font-semibold text-[#09090B]">
+                  Model &amp; Stack Advisor
+                </h3>
+                <p className="text-xs text-[#52525B]">
+                  Architecture recommendation grounded in brief scope and
+                  deliverables.
+                </p>
               </div>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => void handleRecommendModels()}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-[#09090B] hover:bg-[#F4F4F5] transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+              >
+                {isGeneratingModelAdvisor ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw
+                    className="h-3.5 w-3.5 text-[#52525B]"
+                    strokeWidth={1.75}
+                  />
+                )}
+                <span>
+                  {isGeneratingModelAdvisor ? "Analyzing brief..." : "Refresh"}
+                </span>
+              </button>
             </div>
 
-            <div className="border-b border-[#E4E4E7] px-4 py-3 space-y-1">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                Subject
-              </span>
-              <p className="text-sm font-semibold text-[#09090B]">
-                {proposal.subject}
-              </p>
+            {/* 2-Card Model Comparison */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <section className="rounded-lg border border-[#E4E4E7] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] flex flex-col justify-between gap-3">
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                      Primary Model
+                    </span>
+                    <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-700">
+                      Best Fit
+                    </span>
+                  </div>
+                  <div className="space-y-0.5">
+                    <h4 className="font-display text-sm font-semibold text-[#09090B]">
+                      {modelRecommendation.primary_model.name}
+                    </h4>
+                    <p className="font-mono text-[11px] text-[#71717A]">
+                      {modelRecommendation.primary_model.provider}
+                    </p>
+                  </div>
+                  <p className="text-xs leading-relaxed text-[#52525B]">
+                    {modelRecommendation.primary_model.reason}
+                  </p>
+                </div>
+
+                <div className="rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-2.5 py-2 space-y-0.5">
+                  <span className="block font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                    Best For
+                  </span>
+                  <p className="text-xs font-medium text-[#09090B]">
+                    {modelRecommendation.primary_model.best_for}
+                  </p>
+                </div>
+              </section>
+
+              <section className="rounded-lg border border-[#E4E4E7] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] flex flex-col justify-between gap-3">
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                      MVP Alternative
+                    </span>
+                    <span className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-2 py-0.5 font-mono text-[10px] font-medium text-[#52525B]">
+                      Low Cost
+                    </span>
+                  </div>
+                  <div className="space-y-0.5">
+                    <h4 className="font-display text-sm font-semibold text-[#09090B]">
+                      {modelRecommendation.budget_alternative.name}
+                    </h4>
+                    <p className="font-mono text-[11px] text-[#71717A]">
+                      {modelRecommendation.budget_alternative.provider}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-2.5 py-2 space-y-0.5">
+                  <span className="block font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                    Tradeoff
+                  </span>
+                  <p className="text-xs leading-relaxed text-[#52525B]">
+                    {modelRecommendation.budget_alternative.tradeoff}
+                  </p>
+                </div>
+              </section>
             </div>
 
-            <div className="p-4">
-              <p className="text-sm leading-relaxed text-[#09090B] whitespace-pre-line">
-                {proposal.body}
-              </p>
-            </div>
-          </section>
+            {/* Tech Stack, Estimated Cost & Architecture Note */}
+            <section className="rounded-lg border border-[#E4E4E7] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
+                  Recommended Tech Stack
+                </h4>
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-2.5 py-1 font-mono text-[11px] font-medium text-[#09090B] tabular-nums">
+                  <span className="text-[#71717A] font-normal">API Cost:</span>
+                  <span>{modelRecommendation.estimated_monthly_cost}</span>
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {modelRecommendation.recommended_stack.map((item) => (
+                  <span
+                    key={item}
+                    className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-2.5 py-1 font-mono text-[11px] text-[#09090B]"
+                  >
+                    {item}
+                  </span>
+                ))}
+              </div>
+
+              <div className="border-t border-[#F4F4F5] pt-3 space-y-1">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                  Architecture Note
+                </span>
+                <p className="text-xs leading-relaxed text-[#52525B]">
+                  {modelRecommendation.architecture_note}
+                </p>
+              </div>
+            </section>
+          </div>
         )}
       </div>
 
