@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
@@ -112,7 +112,13 @@ export default function BriefsWorkspace({
   loadError = null,
 }: BriefsWorkspaceProps) {
   const router = useRouter();
-  const { openNewBriefModal, registerBriefCreatedHandler } = useDashboard();
+  const searchParams = useSearchParams();
+  const {
+    openNewBriefModal,
+    registerBriefCreatedHandler,
+    registerOpenBriefHandler,
+  } = useDashboard();
+  const handledUrlActionRef = useRef<string | null>(null);
 
   const [prependedBriefs, setPrependedBriefs] = useState<Brief[]>([]);
   const [briefOverrides, setBriefOverrides] = useState<Record<string, Brief>>(
@@ -145,6 +151,55 @@ export default function BriefsWorkspace({
       ]);
     });
   }, [registerBriefCreatedHandler]);
+
+  useEffect(() => {
+    return registerOpenBriefHandler((briefId) => {
+      setSelectedBriefId(briefId);
+    });
+  }, [registerOpenBriefHandler]);
+
+  const briefQueryParam = searchParams.get("brief");
+  const newQueryParam = searchParams.get("new");
+
+  useEffect(() => {
+    const hasBriefParam = Boolean(briefQueryParam);
+    const hasNewParam = newQueryParam === "1";
+
+    if (!hasBriefParam && !hasNewParam) {
+      handledUrlActionRef.current = null;
+      return;
+    }
+
+    const actionKey = hasBriefParam ? `brief:${briefQueryParam}` : "new:1";
+    if (handledUrlActionRef.current === actionKey) {
+      return;
+    }
+    handledUrlActionRef.current = actionKey;
+
+    if (hasBriefParam && briefQueryParam) {
+      const exists = initialBriefs.some((b) => b.id === briefQueryParam);
+      if (exists) {
+        queueMicrotask(() => {
+          setSelectedBriefId(briefQueryParam);
+        });
+      }
+      router.replace("/dashboard", { scroll: false });
+      return;
+    }
+
+    if (hasNewParam) {
+      queueMicrotask(() => {
+        openNewBriefModal();
+      });
+      router.replace("/dashboard", { scroll: false });
+    }
+  }, [
+    briefQueryParam,
+    newQueryParam,
+    initialBriefs,
+    openNewBriefModal,
+    router,
+  ]);
 
   useEffect(() => {
     if (!sampleFeedback) return;

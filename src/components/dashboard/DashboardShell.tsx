@@ -14,9 +14,11 @@ import {
   LogOut,
   Menu,
   Plus,
+  Search,
   X,
 } from "lucide-react";
 import BrandMark from "@/components/BrandMark";
+import CommandPalette from "@/components/dashboard/CommandPalette";
 import CreateWorkspaceModal from "@/components/dashboard/CreateWorkspaceModal";
 import {
   DashboardProvider,
@@ -270,6 +272,7 @@ export default function DashboardShell({
   const router = useRouter();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [newBriefModalOpen, setNewBriefModalOpen] = useState(false);
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
   const [modalPrefill, setModalPrefill] =
@@ -281,6 +284,7 @@ export default function DashboardShell({
   const briefCreatedHandlerRef = useRef<
     ((brief: Brief, aiModel?: BriefAiModel) => void) | null
   >(null);
+  const openBriefHandlerRef = useRef<((briefId: string) => void) | null>(null);
 
   const displayName =
     profile.full_name ||
@@ -307,6 +311,24 @@ export default function DashboardShell({
   }, [mobileMenuOpen]);
 
   useEffect(() => {
+    function handleCommandPaletteKeyDown(event: KeyboardEvent) {
+      if (event.isComposing) return;
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === "k"
+      ) {
+        event.preventDefault();
+        setMobileMenuOpen(false);
+        setCommandPaletteOpen((prev) => !prev);
+      }
+    }
+
+    window.addEventListener("keydown", handleCommandPaletteKeyDown);
+    return () =>
+      window.removeEventListener("keydown", handleCommandPaletteKeyDown);
+  }, []);
+
+  useEffect(() => {
     if (!toastInfo) return;
     const timer = window.setTimeout(() => setToastInfo(null), 4800);
     return () => window.clearTimeout(timer);
@@ -322,6 +344,40 @@ export default function DashboardShell({
       };
     },
     []
+  );
+
+  const registerOpenBriefHandler = useCallback(
+    (handler: (briefId: string) => void) => {
+      openBriefHandlerRef.current = handler;
+      return () => {
+        if (openBriefHandlerRef.current === handler) {
+          openBriefHandlerRef.current = null;
+        }
+      };
+    },
+    []
+  );
+
+  const closeCommandPalette = useCallback(() => {
+    setCommandPaletteOpen(false);
+  }, []);
+
+  const handleSelectBriefFromPalette = useCallback(
+    (briefId: string) => {
+      if (openBriefHandlerRef.current) {
+        openBriefHandlerRef.current(briefId);
+      } else {
+        router.push(`/dashboard?brief=${encodeURIComponent(briefId)}`);
+      }
+    },
+    [router]
+  );
+
+  const handleNavigateFromPalette = useCallback(
+    (href: string) => {
+      router.push(href);
+    },
+    [router]
   );
 
   const openNewBriefModal = useCallback((prefill?: BriefTemplatePrefill) => {
@@ -415,8 +471,14 @@ export default function DashboardShell({
       openNewBriefModal,
       openCreateWorkspaceModal,
       registerBriefCreatedHandler,
+      registerOpenBriefHandler,
     }),
-    [openNewBriefModal, openCreateWorkspaceModal, registerBriefCreatedHandler]
+    [
+      openNewBriefModal,
+      openCreateWorkspaceModal,
+      registerBriefCreatedHandler,
+      registerOpenBriefHandler,
+    ]
   );
 
   function renderSidebarContent(isMobile = false) {
@@ -589,10 +651,25 @@ export default function DashboardShell({
               </nav>
             </div>
 
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1 font-mono text-[11px] text-[#52525B]">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-              {plan} Plan
-            </span>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCommandPaletteOpen(true)}
+                aria-label="Open command palette (Ctrl+K)"
+                className="inline-flex items-center gap-2 rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1.5 text-xs text-[#71717A] transition-colors hover:border-[#D4D4D8] hover:bg-[#F4F4F5] hover:text-[#18181B] cursor-pointer"
+              >
+                <Search className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                <span className="hidden sm:inline pr-2">Quick jump...</span>
+                <kbd className="hidden sm:inline-flex items-center rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 font-mono text-[10px] leading-none font-medium text-[#52525B]">
+                  Ctrl K
+                </kbd>
+              </button>
+
+              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1 font-mono text-[11px] text-[#52525B]">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                {plan} Plan
+              </span>
+            </div>
           </header>
 
           {/* Page Outlet */}
@@ -602,6 +679,19 @@ export default function DashboardShell({
             </div>
           </main>
         </div>
+
+        {/* Global Command Palette */}
+        <CommandPalette
+          isOpen={commandPaletteOpen}
+          onClose={closeCommandPalette}
+          workspaces={workspaces}
+          activeWorkspace={activeWorkspace}
+          isSwitchingWorkspace={isSwitchingWorkspace}
+          onSelectWorkspace={handleSelectWorkspace}
+          onCreateNewBrief={() => openNewBriefModal()}
+          onSelectBrief={handleSelectBriefFromPalette}
+          onNavigate={handleNavigateFromPalette}
+        />
 
         {/* AI Brief Creation Modal */}
         <NewBriefModal

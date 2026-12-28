@@ -17,12 +17,14 @@ interface DashboardContextValue {
   registerBriefCreatedHandler: (
     handler: (brief: Brief, aiModel?: BriefAiModel) => void
   ) => () => void;
+  registerOpenBriefHandler: (handler: (briefId: string) => void) => () => void;
 }
 
 const DashboardContext = createContext<DashboardContextValue>({
   openNewBriefModal: () => {},
   openCreateWorkspaceModal: () => {},
   registerBriefCreatedHandler: () => () => {},
+  registerOpenBriefHandler: () => () => {},
 });
 
 export function DashboardProvider({
